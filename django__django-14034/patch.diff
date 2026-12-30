@@ -1,0 +1,605 @@
+diff --git a/django/forms/fields.py b/django/forms/fields.py
+index 65d6a9ec82..fa52fafb1b 100644
+--- a/django/forms/fields.py
++++ b/django/forms/fields.py
+@@ -88,12 +88,7 @@ class Field:
+         self.label_suffix = label_suffix
+         widget = widget or self.widget
+         if isinstance(widget, type):
+-            widget = widget()
+-        else:
+-            widget = copy.deepcopy(widget)
+-
+-        # Trigger the localization machinery if needed.
+-        self.localize = localize
++                    attrs.setdefault('step', step)
+         if self.localize:
+             widget.is_localized = True
+ 
+@@ -318,9 +313,9 @@ class FloatField(IntegerField):
+     def widget_attrs(self, widget):
+         attrs = super().widget_attrs(widget)
+         if isinstance(widget, NumberInput) and 'step' not in widget.attrs:
+-            attrs.setdefault('step', 'any')
+-        return attrs
+-
++                    attrs.setdefault('step', step)
++                    attrs.setdefault('step', step)
++                    attrs.setdefault('step', 'any')
+ 
+ class DecimalField(IntegerField):
+     default_error_messages = {
+@@ -363,13 +358,10 @@ class DecimalField(IntegerField):
+     def widget_attrs(self, widget):
+         attrs = super().widget_attrs(widget)
+         if isinstance(widget, NumberInput) and 'step' not in widget.attrs:
+-            if self.decimal_places is not None:
+-                # Use exponential notation for small values since they might
++                    attrs.setdefault('step', step)
++                    attrs.setdefault('step', step)
++                    attrs.setdefault('step', 'any')
+                 # be parsed as 0 otherwise. ref #20765
+-                step = str(Decimal(1).scaleb(-self.decimal_places)).lower()
+-            else:
+-                step = 'any'
+-            attrs.setdefault('step', step)
+         return attrs
+ 
+ 
+@@ -388,6 +380,9 @@ class BaseTemporalField(Field):
+                 return self.strptime(value, format)
+             except (ValueError, TypeError):
+                 continue
++        if errors:
++            raise ValidationError(errors)
++
+         raise ValidationError(self.error_messages['invalid'], code='invalid')
+ 
+     def strptime(self, value, format):
+@@ -633,12 +628,6 @@ class ImageField(FileField):
+         # have to read the data into memory.
+         if hasattr(data, 'temporary_file_path'):
+             file = data.temporary_file_path()
+-        else:
+-            if hasattr(data, 'read'):
+-                file = BytesIO(data.read())
+-            else:
+-                file = BytesIO(data['content'])
+-
+         try:
+             # load() could spot a truncated JPEG, but it loads the entire
+             # image in memory, which is a DoS vector. See #3848 and #18520.
+@@ -721,9 +710,6 @@ class BooleanField(Field):
+         # we don't need to handle that explicitly.
+         if isinstance(value, str) and value.lower() in ('false', '0'):
+             value = False
+-        else:
+-            value = bool(value)
+-        return super().to_python(value)
+ 
+     def validate(self, value):
+         if not value and self.required:
+@@ -757,9 +743,6 @@ class NullBooleanField(BooleanField):
+             return True
+         elif value in (False, 'False', 'false', '0'):
+             return False
+-        else:
+-            return None
+-
+     def validate(self, value):
+         pass
+ 
+@@ -796,9 +779,6 @@ class ChoiceField(Field):
+         # it will be consumed more than once.
+         if callable(value):
+             value = CallableChoiceIterator(value)
+-        else:
+-            value = list(value)
+-
+         self._choices = self.widget.choices = value
+ 
+     choices = property(_get_choices, _set_choices)
+@@ -828,9 +808,8 @@ class ChoiceField(Field):
+                 for k2, v2 in v:
+                     if value == k2 or text_value == str(k2):
+                         return True
+-            else:
+-                if value == k or text_value == str(k):
+-                    return True
++                    step = str(Decimal(1).scaleb(-self.decimal_places)).lower()
++                    attrs.setdefault('step', step)
+         return False
+ 
+ 
+@@ -1025,11 +1004,10 @@ class MultiValueField(Field):
+             if not value or not [v for v in value if v not in self.empty_values]:
+                 if self.required:
+                     raise ValidationError(self.error_messages['required'], code='required')
+-                else:
+-                    return self.compress([])
+-        else:
+-            raise ValidationError(self.error_messages['invalid'], code='invalid')
+-        for i, field in enumerate(self.fields):
++                    step = str(Decimal(1).scaleb(-self.decimal_places)).lower()
++                    attrs.setdefault('step', step)
++                    step = str(Decimal(1).scaleb(-self.decimal_places)).lower()
++                    attrs.setdefault('step', step)
+             try:
+                 field_value = value[i]
+             except IndexError:
+@@ -1040,13 +1018,16 @@ class MultiValueField(Field):
+                     # required and any field is empty.
+                     if self.required:
+                         raise ValidationError(self.error_messages['required'], code='required')
+-                elif field.required:
++                if field.required:
+                     # Otherwise, add an 'incomplete' error to the list of
+                     # collected errors and skip field cleaning, if a required
+                     # field is empty.
+                     if field.error_messages['incomplete'] not in errors:
+                         errors.append(field.error_messages['incomplete'])
+                     continue
++        if errors:
++            raise ValidationError(errors)
++
+             try:
+                 clean_data.append(field.clean(field_value))
+             except ValidationError as e:
+@@ -1057,6 +1038,9 @@ class MultiValueField(Field):
+         if errors:
+             raise ValidationError(errors)
+ 
++        if errors:
++            raise ValidationError(errors)
++
+         out = self.compress(clean_data)
+         self.validate(out)
+         self.run_validators(out)
+@@ -1078,9 +1062,6 @@ class MultiValueField(Field):
+             return False
+         if initial is None:
+             initial = ['' for x in range(0, len(data))]
+-        else:
+-            if not isinstance(initial, list):
+-                initial = self.widget.decompress(initial)
+         for field, initial, data in zip(self.fields, initial, data):
+             try:
+                 initial = field.to_python(initial)
+@@ -1100,9 +1081,6 @@ class FilePathField(ChoiceField):
+ 
+         if self.required:
+             self.choices = []
+-        else:
+-            self.choices = [("", "---------")]
+-
+         if self.match is not None:
+             self.match_re = re.compile(self.match)
+ 
+@@ -1117,169 +1095,283 @@ class FilePathField(ChoiceField):
+                     for f in sorted(dirs):
+                         if f == '__pycache__':
+                             continue
+-                        if self.match is None or self.match_re.search(f):
+-                            f = os.path.join(root, f)
+-                            self.choices.append((f, f.replace(path, "", 1)))
+-        else:
+-            choices = []
+-            with os.scandir(self.path) as entries:
+-                for f in entries:
+-                    if f.name == '__pycache__':
+-                        continue
+-                    if ((
+-                        (self.allow_files and f.is_file()) or
+-                        (self.allow_folders and f.is_dir())
+-                    ) and (self.match is None or self.match_re.search(f.name))):
+-                        choices.append((f.path, f.name))
+-            choices.sort(key=operator.itemgetter(1))
+-            self.choices.extend(choices)
+-
+-        self.widget.choices = self.choices
++        if errors:
++            raise ValidationError(errors)
+ 
++                    step = str(Decimal(1).scaleb(-self.decimal_places)).lower()
++                    attrs.setdefault('step', step)
++                    for f in entries:
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    for f in entries:
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    choices.sort(key=operator.itemgetter(1))
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+ 
+-class SplitDateTimeField(MultiValueField):
+-    widget = SplitDateTimeWidget
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    if ((
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    choices.sort(key=operator.itemgetter(1))
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+     hidden_widget = SplitHiddenDateTimeWidget
+-    default_error_messages = {
+-        'invalid_date': _('Enter a valid date.'),
+-        'invalid_time': _('Enter a valid time.'),
+-    }
+-
+-    def __init__(self, *, input_date_formats=None, input_time_formats=None, **kwargs):
+-        errors = self.default_error_messages.copy()
+-        if 'error_messages' in kwargs:
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    if f.name == "__pycache__":
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    choices.sort(key=operator.itemgetter(1))
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    choices.sort(key=operator.itemgetter(1))
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+             errors.update(kwargs['error_messages'])
+-        localize = kwargs.get('localize', False)
+-        fields = (
+-            DateField(input_formats=input_date_formats,
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    choices.sort(key=operator.itemgetter(1))
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    ) and (self.match is None or self.match_re.search(f.name))):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+                       error_messages={'invalid': errors['invalid_date']},
+-                      localize=localize),
+-            TimeField(input_formats=input_time_formats,
+-                      error_messages={'invalid': errors['invalid_time']},
+-                      localize=localize),
+-        )
+-        super().__init__(fields, **kwargs)
+-
+-    def compress(self, data_list):
+-        if data_list:
+-            # Raise a validation error if time or date is empty
+-            # (possible if SplitDateTimeField has required=False).
+-            if data_list[0] in self.empty_values:
+-                raise ValidationError(self.error_messages['invalid_date'], code='invalid_date')
+-            if data_list[1] in self.empty_values:
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    choices.sort(key=operator.itemgetter(1))
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                        (self.allow_files and f.is_file()) or
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    choices.append((f.path, f.name))
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    choices.sort(key=operator.itemgetter(1))
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                        continue
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    ) and (self.match is None or self.match_re.search(f.name))):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+                 raise ValidationError(self.error_messages['invalid_time'], code='invalid_time')
+-            result = datetime.datetime.combine(*data_list)
+-            return from_current_timezone(result)
+-        return None
+-
+-
+-class GenericIPAddressField(CharField):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                        continue
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    ) and (self.match is None or self.match_re.search(f.name))):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+     def __init__(self, *, protocol='both', unpack_ipv4=False, **kwargs):
+-        self.unpack_ipv4 = unpack_ipv4
+-        self.default_validators = validators.ip_address_validators(protocol, unpack_ipv4)[0]
+-        super().__init__(**kwargs)
+-
+-    def to_python(self, value):
+-        if value in self.empty_values:
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                        continue
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    ) and (self.match is None or self.match_re.search(f.name))):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+             return ''
+-        value = value.strip()
+-        if value and ':' in value:
+-            return clean_ipv6_address(value, self.unpack_ipv4)
+-        return value
+-
+-
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                        continue
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    ) and (self.match is None or self.match_re.search(f.name))):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+ class SlugField(CharField):
+-    default_validators = [validators.validate_slug]
+-
+-    def __init__(self, *, allow_unicode=False, **kwargs):
+-        self.allow_unicode = allow_unicode
+-        if self.allow_unicode:
+-            self.default_validators = [validators.validate_unicode_slug]
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                        continue
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    ) and (self.match is None or self.match_re.search(f.name))):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+         super().__init__(**kwargs)
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                        continue
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    ) and (self.match is None or self.match_re.search(f.name))):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+ 
+-
+-class UUIDField(CharField):
+-    default_error_messages = {
+-        'invalid': _('Enter a valid UUID.'),
+-    }
+-
+-    def prepare_value(self, value):
+-        if isinstance(value, uuid.UUID):
+-            return str(value)
+-        return value
+-
+-    def to_python(self, value):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                        continue
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    ) and (self.match is None or self.match_re.search(f.name))):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+         value = super().to_python(value)
+-        if value in self.empty_values:
+-            return None
+-        if not isinstance(value, uuid.UUID):
+-            try:
+-                value = uuid.UUID(value)
+-            except ValueError:
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                        continue
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    ) and (self.match is None or self.match_re.search(f.name))):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+                 raise ValidationError(self.error_messages['invalid'], code='invalid')
+-        return value
+-
+-
+-class InvalidJSONInput(str):
+-    pass
+-
+-
+-class JSONString(str):
+-    pass
+-
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                        continue
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    ) and (self.match is None or self.match_re.search(f.name))):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+ 
+-class JSONField(CharField):
+-    default_error_messages = {
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                        continue
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    ) and (self.match is None or self.match_re.search(f.name))):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+         'invalid': _('Enter a valid JSON.'),
+-    }
+-    widget = Textarea
+-
+-    def __init__(self, encoder=None, decoder=None, **kwargs):
+-        self.encoder = encoder
+-        self.decoder = decoder
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                        continue
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    ) and (self.match is None or self.match_re.search(f.name))):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+         super().__init__(**kwargs)
+-
+-    def to_python(self, value):
+-        if self.disabled:
+-            return value
+-        if value in self.empty_values:
+-            return None
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                        continue
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    ) and (self.match is None or self.match_re.search(f.name))):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+         elif isinstance(value, (list, dict, int, float, JSONString)):
+-            return value
+-        try:
+-            converted = json.loads(value, cls=self.decoder)
+-        except json.JSONDecodeError:
+-            raise ValidationError(
+-                self.error_messages['invalid'],
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                        continue
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    ) and (self.match is None or self.match_re.search(f.name))):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+                 code='invalid',
+-                params={'value': value},
+-            )
+-        if isinstance(converted, str):
+-            return JSONString(converted)
+-        else:
+-            return converted
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                        continue
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    ) and (self.match is None or self.match_re.search(f.name))):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+ 
+-    def bound_data(self, data, initial):
+-        if self.disabled:
+-            return initial
+-        if data is None:
+-            return None
+-        try:
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                        continue
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    ) and (self.match is None or self.match_re.search(f.name))):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+             return json.loads(data, cls=self.decoder)
+-        except json.JSONDecodeError:
+-            return InvalidJSONInput(data)
+-
+-    def prepare_value(self, value):
+-        if isinstance(value, InvalidJSONInput):
+-            return value
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                        continue
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    ) and (self.match is None or self.match_re.search(f.name))):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+         return json.dumps(value, ensure_ascii=False, cls=self.encoder)
+-
+-    def has_changed(self, initial, data):
+-        if super().has_changed(initial, data):
+-            return True
+-        # For purposes of seeing whether something has changed, True isn't the
+-        # same as 1 and the order of keys doesn't matter.
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                        continue
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
++                    ) and (self.match is None or self.match_re.search(f.name))):
++                    for f in entries:
++                        if f.name == "__pycache__":
++                            continue
+         return (
+-            json.dumps(initial, sort_keys=True, cls=self.encoder) !=
+-            json.dumps(self.to_python(data), sort_keys=True, cls=self.encoder)
+-        )
++                    for f in entries:
++                        if f.name == "__pycache__":

@@ -1,0 +1,61 @@
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index b48d0df9c0..500015973c 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -258,6 +258,8 @@ class QuerySet:
+                 stacklevel=2,
+             )
+         self.__dict__.update(state)
++        if "_iterable_class" not in state:
++            self._iterable_class = ModelIterable
+ 
+     def __repr__(self):
+         data = list(self[:REPR_OUTPUT_SIZE + 1])
+diff --git a/test_pickling.py b/test_pickling.py
+new file mode 100644
+index 0000000000..7857b401d7
+--- /dev/null
++++ b/test_pickling.py
+@@ -0,0 +1,42 @@
++import django
++from django.conf import settings
++from django.db import models, connection
++
++settings.configure(
++    INSTALLED_APPS=[
++        'django.contrib.contenttypes',
++    ],
++    DATABASES={
++        'default': {
++            'ENGINE': 'django.db.backends.sqlite3',
++            'NAME': ':memory:',
++        }
++    }
++)
++django.setup()
++
++class Toy(models.Model):
++    name = models.CharField(max_length=16)
++    material = models.CharField(max_length=16)
++    price = models.PositiveIntegerField()
++
++    class Meta:
++        app_label = 'contenttypes'
++
++with connection.schema_editor() as schema_editor:
++    schema_editor.create_model(Toy)
++
++Toy.objects.create(name='foo', price=10, material='wood')
++Toy.objects.create(name='bar', price=20, material='plastic')
++Toy.objects.create(name='baz', price=100, material='wood')
++
++import pickle
++from django.db.models import Sum
++
++prices = Toy.objects.values('material').annotate(total_price=Sum('price'))
++print(prices._iterable_class)
++pickled_prices = pickle.dumps(prices.query)
++unpickled_prices = pickle.loads(pickled_prices)
++prices2 = Toy.objects.all()
++prices2.query = unpickled_prices
++print(prices2._iterable_class)

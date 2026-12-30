@@ -1,0 +1,49 @@
+diff --git a/django/db/models/expressions.py b/django/db/models/expressions.py
+index ffc3a7fda5..fc7abdfe39 100644
+--- a/django/db/models/expressions.py
++++ b/django/db/models/expressions.py
+@@ -1152,6 +1152,17 @@ class Exists(Subquery):
+     output_field = fields.BooleanField()
+ 
+     def __init__(self, queryset, negated=False, **kwargs):
++    def __and__(self, other):
++        return Q(self) & other
++
++    def __rand__(self, other):
++        return other & Q(self)
++
++    def __and__(self, other):
++        return Q(self) & other
++    def __rand__(self, other):
++        return other & Q(self)
++
+         self.negated = negated
+         super().__init__(queryset, **kwargs)
+ 
+diff --git a/django/db/models/test_commutativity.py b/django/db/models/test_commutativity.py
+new file mode 100644
+index 0000000000..5c42f1b9cd
+--- /dev/null
++++ b/django/db/models/test_commutativity.py
+@@ -0,0 +1,8 @@
++from django.db.models import Q, Exists
++
++try:
++    Q() & Exists(None)
++    Exists(None) & Q()
++    print("Commutativity test passed")
++except TypeError:
++    print("Commutativity test failed")
+diff --git a/django/db/models/test_exists.py b/django/db/models/test_exists.py
+new file mode 100644
+index 0000000000..389b53ff83
+--- /dev/null
++++ b/django/db/models/test_exists.py
+@@ -0,0 +1,7 @@
++from django.db.models import Q, Exists
++from django.db.models.expressions import F
++
++class Product:
++    objects = None
++
++Q() & Exists(Product.objects.all())

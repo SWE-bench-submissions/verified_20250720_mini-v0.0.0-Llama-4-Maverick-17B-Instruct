@@ -1,0 +1,105 @@
+diff --git a/sklearn/model_selection/_validation.py b/sklearn/model_selection/_validation.py
+index 95669a212..6ff28bc29 100644
+--- a/sklearn/model_selection/_validation.py
++++ b/sklearn/model_selection/_validation.py
+@@ -1,3 +1,6 @@
++from sklearn.multioutput import MultiOutputClassifier
++from sklearn.multioutput import MultiOutputClassifier
++
+ """
+ The :mod:`sklearn.model_selection._validation` module includes classes and
+ functions to validate the model.
+@@ -792,12 +795,21 @@ def cross_val_predict(estimator, X, y=None, groups=None, cv=None,
+     else:
+         predictions = np.concatenate(predictions)
+ 
++from sklearn.multioutput import MultiOutputClassifier
+     if isinstance(predictions, list):
++if isinstance(estimator, MultiOutputClassifier):
++                classes = [est.classes_ for est in estimator.estimators_]
++            else:
++                classes = classes
+         return [p[inv_test_indices] for p in predictions]
+     else:
+         return predictions[inv_test_indices]
+ 
+ 
++if isinstance(estimator, MultiOutputClassifier):
++                classes = [est.classes_ for est in estimator.estimators_]
++            else:
++                classes = estimator.classes_
+ def _fit_and_predict(estimator, X, y, train, test, verbose, fit_params,
+                      method):
+     """Fit estimator and predict values for a given dataset split.
+@@ -843,27 +855,46 @@ def _fit_and_predict(estimator, X, y, train, test, verbose, fit_params,
+     fit_params = fit_params if fit_params is not None else {}
+     fit_params = {k: _index_param_value(X, v, train)
+                   for k, v in fit_params.items()}
+-
+-    X_train, y_train = _safe_split(estimator, X, y, train)
+-    X_test, _ = _safe_split(estimator, X, y, test, train)
+-
+-    if y_train is None:
+-        estimator.fit(X_train, **fit_params)
+-    else:
++        if isinstance(estimator, MultiOutputClassifier):
++            classes = [est.classes_ for est in estimator.estimators_]
++        else:
++            classes = estimator.classes_
++        if isinstance(predictions, list):
++            predictions = [_enforce_prediction_order(
++                classes[i_label], predictions[i_label],
++                n_classes=len(set(y[:, i_label])), method=method)
++                for i_label in range(len(predictions))]
++        else:
++            n_classes = len(set(y)) if y.ndim == 1 else y.shape[1]
++            predictions = _enforce_prediction_order(
++                classes, predictions, n_classes, method)
+         estimator.fit(X_train, y_train, **fit_params)
++if isinstance(estimator, MultiOutputClassifier):
++                classes = [est.classes_ for est in estimator.estimators_]
++            else:
++                classes = estimator.classes_
+     func = getattr(estimator, method)
+     predictions = func(X_test)
++if isinstance(estimator, MultiOutputClassifier):
++                classes = [est.classes_ for est in estimator.estimators_]
++            else:
++                classes = estimator.classes_
+     if method in ['decision_function', 'predict_proba', 'predict_log_proba']:
++from sklearn.multioutput import MultiOutputClassifier
+         if isinstance(predictions, list):
++if isinstance(estimator, MultiOutputClassifier):
++                classes = [est.classes_ for est in estimator.estimators_]
++            else:
++                classes = classes
+             predictions = [_enforce_prediction_order(
+-                estimator.classes_[i_label], predictions[i_label],
++                classes[i_label], predictions[i_label],
+                 n_classes=len(set(y[:, i_label])), method=method)
+                 for i_label in range(len(predictions))]
+         else:
+             # A 2D y array should be a binary label indicator matrix
+             n_classes = len(set(y)) if y.ndim == 1 else y.shape[1]
+             predictions = _enforce_prediction_order(
+-                estimator.classes_, predictions, n_classes, method)
++                classes, predictions, n_classes, method)
+     return predictions, test
+ 
+ 
+diff --git a/test_cross_val_predict.py b/test_cross_val_predict.py
+new file mode 100644
+index 000000000..5eacad7ea
+--- /dev/null
++++ b/test_cross_val_predict.py
+@@ -0,0 +1,10 @@
++from sklearn.datasets import make_multilabel_classification
++from sklearn.multioutput import MultiOutputClassifier
++from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
++from sklearn.model_selection import cross_val_predict
++
++X, Y = make_multilabel_classification()
++mo_lda = MultiOutputClassifier(LinearDiscriminantAnalysis())
++pred = cross_val_predict(mo_lda, X, Y, cv=5) 
++pred_proba =  cross_val_predict(mo_lda, X, Y, cv=5, method='predict_proba')
++print(pred_proba)

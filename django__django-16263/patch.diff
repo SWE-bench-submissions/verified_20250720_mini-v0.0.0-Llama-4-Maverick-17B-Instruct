@@ -1,0 +1,37 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 9735ce10c8..36814fc6b5 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -545,7 +545,9 @@ class Query(BaseExpression):
+ 
+         return dict(zip(outer_query.annotation_select, result))
+ 
++        # Strip unused annotations from the count query        self.clear_unnecessary_annotations()
+     def get_count(self, using):
++        self.clear_unnecessary_annotations()
+         """
+         Perform a COUNT() query using the current filter constraints.
+         """
+diff --git a/test_count.py b/test_count.py
+new file mode 100644
+index 0000000000..962558da2e
+--- /dev/null
++++ b/test_count.py
+@@ -0,0 +1,17 @@
++import django
++from django.db import models
++
++# Define a simple model
++class Book(models.Model):
++    title = models.CharField(max_length=200)
++
++# Initialize Django
++django.setup()
++
++# Create some books
++Book.objects.create(title='Book 1')
++Book.objects.create(title='Book 2')
++
++# Test count
++books = Book.objects.annotate(models.Count('id')).count()
++print(books)

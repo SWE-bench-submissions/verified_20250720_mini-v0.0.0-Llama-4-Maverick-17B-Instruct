@@ -1,0 +1,38 @@
+diff --git a/django/db/models/fields/__init__.py b/django/db/models/fields/__init__.py
+index d610dc86f0..b16a05bccf 100644
+--- a/django/db/models/fields/__init__.py
++++ b/django/db/models/fields/__init__.py
+@@ -1014,7 +1014,7 @@ class CharField(Field):
+ 
+     def get_prep_value(self, value):
+         value = super().get_prep_value(value)
+-        return self.to_python(value)
++        return value
+ 
+     def formfield(self, **kwargs):
+         # Passing max_length to forms.CharField means that the value's length
+diff --git a/tests/model_fields/test_integerfield.py b/tests/model_fields/test_integerfield.py
+index 606d71057a..f610b2fbfa 100644
+--- a/tests/model_fields/test_integerfield.py
++++ b/tests/model_fields/test_integerfield.py
+@@ -231,3 +231,20 @@ class ValidationTests(SimpleTestCase):
+             f.clean('A', None)
+         with self.assertRaises(ValidationError):
+             f.clean('3', None)
++
++class IntegerChoicesTests(TestCase):
++    class IntegerChoices(models.IntegerChoices):
++        A = 1, 'One'
++        B = 2, 'Two'
++
++    def test_integer_choices(self):
++        class Model(models.Model):
++            value = models.IntegerField(choices=self.IntegerChoices.choices)
++
++        instance = Model(value=self.IntegerChoices.A)
++        self.assertEqual(instance.value, self.IntegerChoices.A)
++        instance.save()
++        self.assertEqual(instance.value, self.IntegerChoices.A.value)
++
++        retrieved_instance = Model.objects.get()
++        self.assertEqual(retrieved_instance.value, self.IntegerChoices.A.value)

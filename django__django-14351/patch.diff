@@ -1,0 +1,103 @@
+diff --git a/test_script.py b/test_script.py
+new file mode 100644
+index 0000000000..5eaefa8982
+--- /dev/null
++++ b/test_script.py
+@@ -0,0 +1,11 @@
++from django.db.models import Q, Count
++from property.models import PropertyGroup
++from thing.models import ManagerTicketRatingCumulativeMovingAverage
++
++def test_issue(management_agent):
++    property_groups = PropertyGroup.objects.agent_groups(management_agent)
++    queryset = ManagerTicketRatingCumulativeMovingAverage.objects.annotate(Count("agent__property_groups"))
++    return queryset.filter(
++        Q(agent__property_groups__in=property_groups) | Q(agent__property_groups__count=0)
++    ).distinct()
++
+diff --git a/tests/i18n/sampleproject/manager/__init__.py b/tests/i18n/sampleproject/manager/__init__.py
+new file mode 100644
+index 0000000000..e69de29bb2
+diff --git a/tests/i18n/sampleproject/manager/models.py b/tests/i18n/sampleproject/manager/models.py
+new file mode 100644
+index 0000000000..df82751c92
+--- /dev/null
++++ b/tests/i18n/sampleproject/manager/models.py
+@@ -0,0 +1,4 @@
++from django.db import models
++
++class ManagementAgent(models.Model):(models.Model):
++    pass
+diff --git a/tests/i18n/sampleproject/manager/models/__init__.py b/tests/i18n/sampleproject/manager/models/__init__.py
+new file mode 100644
+index 0000000000..e69de29bb2
+diff --git a/tests/i18n/sampleproject/property/__init__.py b/tests/i18n/sampleproject/property/__init__.py
+new file mode 100644
+index 0000000000..e69de29bb2
+diff --git a/tests/i18n/sampleproject/property/models.py b/tests/i18n/sampleproject/property/models.py
+new file mode 100644
+index 0000000000..1a8a5812a7
+--- /dev/null
++++ b/tests/i18n/sampleproject/property/models.py
+@@ -0,0 +1,13 @@
++from django.db import models
++
++class PropertyGroup(models.Model):
++    pass
++
++from django.db import models
++
++class PropertyGroupManager(models.Manager):
++    def agent_groups(self, management_agent):
++        return self.none()  # Replace with actual implementation
++
++class PropertyGroup(models.Model):
++    objects = PropertyGroupManager()
+diff --git a/tests/i18n/sampleproject/sampleproject/settings.py b/tests/i18n/sampleproject/sampleproject/settings.py
+index e69de29bb2..eceeb784ef 100644
+--- a/tests/i18n/sampleproject/sampleproject/settings.py
++++ b/tests/i18n/sampleproject/sampleproject/settings.py
+@@ -0,0 +1,5 @@
++INSTALLED_APPS = [
++    "manager",
++    "property",
++    'thing',
++]
+diff --git a/tests/i18n/sampleproject/thing/management/__init__.py b/tests/i18n/sampleproject/thing/management/__init__.py
+new file mode 100644
+index 0000000000..e69de29bb2
+diff --git a/tests/i18n/sampleproject/thing/management/commands/__init__.py b/tests/i18n/sampleproject/thing/management/commands/__init__.py
+new file mode 100644
+index 0000000000..e69de29bb2
+diff --git a/tests/i18n/sampleproject/thing/management/commands/test_issue.py b/tests/i18n/sampleproject/thing/management/commands/test_issue.py
+new file mode 100644
+index 0000000000..626cbb9aa7
+--- /dev/null
++++ b/tests/i18n/sampleproject/thing/management/commands/test_issue.py
+@@ -0,0 +1,15 @@
++from django.core.management.base import BaseCommand
++from property.models import PropertyGroup
++from django.db.models import Q, Count
++from property.models import models
++from thing.models import ManagerTicketRatingCumulativeMovingAverage
++
++class Command(BaseCommand):
++    def handle(self, *args, **options):
++        management_agent = None  # Replace with actual management agent
++        property_groups = PropertyGroup.objects.agent_groups(management_agent)
++        queryset = ManagerTicketRatingCumulativeMovingAverage.objects.annotate(Count("agent__property_groups"))
++        print(queryset.filter(
++            Q(agent__property_groups__in=property_groups) | Q(agent__property_groups__count=0)
++        ).distinct().query)
++
+diff --git a/tests/i18n/sampleproject/thing/models.py b/tests/i18n/sampleproject/thing/models.py
+new file mode 100644
+index 0000000000..51316d0879
+--- /dev/null
++++ b/tests/i18n/sampleproject/thing/models.py
+@@ -0,0 +1,5 @@
++from django.db import models
++
++class ManagerTicketRatingCumulativeMovingAverage(models.Model):
++    agent = models.ForeignKey("manager.ManagementAgent", on_delete=models.CASCADE, null=True)
++    pass

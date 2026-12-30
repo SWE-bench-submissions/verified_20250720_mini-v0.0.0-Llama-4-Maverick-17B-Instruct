@@ -1,0 +1,63 @@
+diff --git a/django/db/models/fields/__init__.py b/django/db/models/fields/__init__.py
+index 28374272f4..713dc88cc9 100644
+--- a/django/db/models/fields/__init__.py
++++ b/django/db/models/fields/__init__.py
+@@ -516,7 +516,7 @@ class Field(RegisterLookupMixin):
+     def __eq__(self, other):
+         # Needed for @total_ordering
+         if isinstance(other, Field):
+-            return self.creation_counter == other.creation_counter
++                return (self.creation_counter == other.creation_counter) and (self.model._meta.label == other.model._meta.label)
+         return NotImplemented
+ 
+     def __lt__(self, other):
+@@ -526,7 +526,7 @@ class Field(RegisterLookupMixin):
+         return NotImplemented
+ 
+     def __hash__(self):
+-        return hash(self.creation_counter)
++                return hash((self.creation_counter, self.model._meta.label))
+ 
+     def __deepcopy__(self, memodict):
+         # We don't have to deepcopy very much here, since most things are not
+diff --git a/test_field_equality.py b/test_field_equality.py
+new file mode 100644
+index 0000000000..307eca93d4
+--- /dev/null
++++ b/test_field_equality.py
+@@ -0,0 +1,32 @@
++import django
++from django.conf import settings
++if not settings.configured:
++    settings.configure()
++    settings.INSTALLED_APPS = ["testapp"]
++
++django.setup()
++
++from django.db import models
++
++class A(models.Model):
++    class Meta:
++        app_label = "testapp"
++
++    class Meta:
++        abstract = True
++    myfield = models.IntegerField()
++
++class B(A):
++    class Meta:
++        app_label = "testapp"
++
++    pass
++
++class C(A):
++    class Meta:
++        app_label = "testapp"
++
++    pass
++
++print(len({B._meta.get_field('myfield'), C._meta.get_field('myfield')}))
++print(B._meta.get_field('myfield') == C._meta.get_field('myfield'))
+diff --git a/testapp/__init__.py b/testapp/__init__.py
+new file mode 100644
+index 0000000000..e69de29bb2

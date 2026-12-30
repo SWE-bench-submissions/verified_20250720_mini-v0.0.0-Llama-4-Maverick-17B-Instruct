@@ -1,0 +1,52 @@
+diff --git a/django/middleware/common.py b/django/middleware/common.py
+index 7e75e81303..784cd95e24 100644
+--- a/django/middleware/common.py
++++ b/django/middleware/common.py
+@@ -112,7 +112,7 @@ class CommonMiddleware(MiddlewareMixin):
+         if not response.streaming and not response.has_header('Content-Length'):
+             response['Content-Length'] = str(len(response.content))
+ 
+-        return response
++        await response if asyncio.iscoroutine(response) else response
+ 
+ 
+ class BrokenLinkEmailsMiddleware(MiddlewareMixin):
+@@ -136,7 +136,7 @@ class BrokenLinkEmailsMiddleware(MiddlewareMixin):
+                     "IP address: %s\n" % (referer, path, ua, ip),
+                     fail_silently=True,
+                 )
+-        return response
++        await response if asyncio.iscoroutine(response) else response
+ 
+     def is_internal_request(self, domain, referer):
+         """
+diff --git a/django/middleware/csrf.py b/django/middleware/csrf.py
+index 368b51f316..d5757a92ab 100644
+--- a/django/middleware/csrf.py
++++ b/django/middleware/csrf.py
+@@ -153,7 +153,7 @@ class CsrfViewMiddleware(MiddlewareMixin):
+             request=request,
+             logger=logger,
+         )
+-        return response
++        return await response if asyncio.iscoroutine(response) else response
+ 
+     def _get_token(self, request):
+         if settings.CSRF_USE_SESSIONS:
+@@ -317,13 +317,13 @@ class CsrfViewMiddleware(MiddlewareMixin):
+     def process_response(self, request, response):
+         if not getattr(request, 'csrf_cookie_needs_reset', False):
+             if getattr(response, 'csrf_cookie_set', False):
+-                return response
++                return await response if asyncio.iscoroutine(response) else response
+ 
+         if not request.META.get("CSRF_COOKIE_USED", False):
+-            return response
++            return await response if asyncio.iscoroutine(response) else response
+ 
+         # Set the CSRF cookie even if it's already set, so we renew
+         # the expiry timer.
+         self._set_token(request, response)
+         response.csrf_cookie_set = True
+-        return response
++        return await response if asyncio.iscoroutine(response) else response

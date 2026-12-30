@@ -1,0 +1,50 @@
+diff --git a/test_expression_wrapper.py b/test_expression_wrapper.py
+new file mode 100644
+index 0000000000..2d6cef376e
+--- /dev/null
++++ b/test_expression_wrapper.py
+@@ -0,0 +1,14 @@
++from django.db.models import F, ExpressionWrapper, DurationField, DateTimeField, Value
++import datetime
++
++def test_expression_wrapper():
++    try:
++        ExpressionWrapper(
++            F('end') - F('start') + Value(datetime.timedelta(), output_field=DurationField()),
++            output_field=DurationField()
++        )
++        print("ExpressionWrapper works")
++    except Exception as e:
++        print(f"Error: {e}")
++
++test_expression_wrapper()
+diff --git a/test_temporal_subtraction.py b/test_temporal_subtraction.py
+new file mode 100644
+index 0000000000..6eb02d8a37
+--- /dev/null
++++ b/test_temporal_subtraction.py
+@@ -0,0 +1,24 @@
++from django.test import TestCase
++from django.db.models import F, ExpressionWrapper, DurationField, DateTimeField, Value
++from .models import Experiment
++import datetime
++
++class TemporalSubtractionTest(TestCase):
++    def test_temporal_subtraction(self):
++        start = datetime.datetime(2022, 1, 1, 12, 0, 0)
++        end = datetime.datetime(2022, 1, 1, 13, 0, 0)
++        Experiment.objects.create(start=start, end=end)
++        
++        # Original expression that causes the error
++        try:
++            Experiment.objects.annotate(delta=F('end') - F('start') + Value(datetime.timedelta(), output_field=DurationField()))
++        except Exception as e:
++            print(f"Error: {e}")
++        
++        # Fixed expression
++        try:
++            Experiment.objects.annotate(delta=ExpressionWrapper(F('end') - F('start') + Value(datetime.timedelta(), output_field=DurationField()), output_field=DurationField()))
++            print("Fixed expression works")
++        except Exception as e:
++            print(f"Error in fixed expression: {e}")
++

@@ -1,0 +1,390 @@
+diff --git a/django/contrib/admin/options.py b/django/contrib/admin/options.py
+index 5e7b23f9a0..37417d366d 100644
+--- a/django/contrib/admin/options.py
++++ b/django/contrib/admin/options.py
+@@ -580,9 +580,11 @@ class ModelAdmin(BaseModelAdmin):
+     def __str__(self):
+         return "%s.%s" % (self.model._meta.app_label, self.__class__.__name__)
+ 
++def get_inlines(self, request, obj=None):
++    return self.inlines
+     def get_inline_instances(self, request, obj=None):
+         inline_instances = []
+-        for inline_class in self.inlines:
++        for inline_class in self.get_inlines(request, obj):
+             inline = inline_class(self.model, self.admin_site)
+             if request:
+                 if not (inline.has_view_or_change_permission(request, obj) or
+diff --git a/tests/admin_inlines/models.py b/tests/admin_inlines/models.py
+index a42e2588e9..17234229ad 100644
+--- a/tests/admin_inlines/models.py
++++ b/tests/admin_inlines/models.py
+@@ -8,22 +8,31 @@ from django.contrib.contenttypes.models import ContentType
+ from django.db import models
+ 
+ 
++class Meta:
++        app_label = "admin_inlines"
+ class Parent(models.Model):
+-    name = models.CharField(max_length=50)
++    class Meta:
++        app_label = "admin_inlines"
++        class Meta:
++        app_label = "admin_inlines"
+ 
+     def __str__(self):
+         return self.name
+ 
+ 
++    class Meta:
++        app_label = "admin_inlines"
+ class Teacher(models.Model):
+-    name = models.CharField(max_length=50)
++    class Meta:
++        app_label = "admin_inlines"
+ 
+     def __str__(self):
+         return self.name
+ 
+ 
+ class Child(models.Model):
+-    name = models.CharField(max_length=50)
++    class Meta:
++        app_label = "admin_inlines"
+     teacher = models.ForeignKey(Teacher, models.CASCADE)
+ 
+     content_type = models.ForeignKey(ContentType, models.CASCADE)
+@@ -35,19 +44,22 @@ class Child(models.Model):
+ 
+ 
+ class Book(models.Model):
+-    name = models.CharField(max_length=50)
++    class Meta:
++        app_label = "admin_inlines"
+ 
+     def __str__(self):
+         return self.name
+ 
+ 
+ class Author(models.Model):
+-    name = models.CharField(max_length=50)
++    class Meta:
++        app_label = "admin_inlines"
+     books = models.ManyToManyField(Book)
+ 
+ 
+ class NonAutoPKBook(models.Model):
+-    rand_pk = models.IntegerField(primary_key=True, editable=False)
++    class Meta:
++        app_label = "admin_inlines"
+     author = models.ForeignKey(Author, models.CASCADE)
+     title = models.CharField(max_length=50)
+ 
+@@ -64,17 +76,20 @@ class NonAutoPKBookChild(NonAutoPKBook):
+ 
+ 
+ class EditablePKBook(models.Model):
+-    manual_pk = models.IntegerField(primary_key=True)
++    class Meta:
++        app_label = "admin_inlines"
+     author = models.ForeignKey(Author, models.CASCADE)
+     title = models.CharField(max_length=50)
+ 
+ 
+ class Holder(models.Model):
+-    dummy = models.IntegerField()
++    class Meta:
++        app_label = "admin_inlines"
+ 
+ 
+ class Inner(models.Model):
+-    dummy = models.IntegerField()
++    class Meta:
++        app_label = "admin_inlines"
+     holder = models.ForeignKey(Holder, models.CASCADE)
+     readonly = models.CharField("Inner readonly label", max_length=1)
+ 
+@@ -83,67 +98,80 @@ class Inner(models.Model):
+ 
+ 
+ class Holder2(models.Model):
+-    dummy = models.IntegerField()
++    class Meta:
++        app_label = "admin_inlines"
+ 
+ 
+ class Inner2(models.Model):
+-    dummy = models.IntegerField()
++    class Meta:
++        app_label = "admin_inlines"
+     holder = models.ForeignKey(Holder2, models.CASCADE)
+ 
+ 
+ class Holder3(models.Model):
+-    dummy = models.IntegerField()
++    class Meta:
++        app_label = "admin_inlines"
+ 
+ 
+ class Inner3(models.Model):
+-    dummy = models.IntegerField()
++    class Meta:
++        app_label = "admin_inlines"
+     holder = models.ForeignKey(Holder3, models.CASCADE)
+ 
+ # Models for ticket #8190
+ 
+ 
+ class Holder4(models.Model):
+-    dummy = models.IntegerField()
++    class Meta:
++        app_label = "admin_inlines"
+ 
+ 
+ class Inner4Stacked(models.Model):
+-    dummy = models.IntegerField(help_text="Awesome stacked help text is awesome.")
++    class Meta:
++        app_label = "admin_inlines"
+     holder = models.ForeignKey(Holder4, models.CASCADE)
+ 
+ 
+ class Inner4Tabular(models.Model):
+-    dummy = models.IntegerField(help_text="Awesome tabular help text is awesome.")
++    class Meta:
++        app_label = "admin_inlines"
+     holder = models.ForeignKey(Holder4, models.CASCADE)
+ 
+ # Models for #12749
+ 
+ 
+ class Person(models.Model):
+-    firstname = models.CharField(max_length=15)
++    class Meta:
++        app_label = "admin_inlines"
+ 
+ 
+ class OutfitItem(models.Model):
+-    name = models.CharField(max_length=15)
++    class Meta:
++        app_label = "admin_inlines"
+ 
+ 
+ class Fashionista(models.Model):
+-    person = models.OneToOneField(Person, models.CASCADE, primary_key=True)
++    class Meta:
++        app_label = "admin_inlines"
+     weaknesses = models.ManyToManyField(OutfitItem, through='ShoppingWeakness', blank=True)
+ 
+ 
+ class ShoppingWeakness(models.Model):
+-    fashionista = models.ForeignKey(Fashionista, models.CASCADE)
++    class Meta:
++        app_label = "admin_inlines"
+     item = models.ForeignKey(OutfitItem, models.CASCADE)
+ 
+ # Models for #13510
+ 
+ 
+ class TitleCollection(models.Model):
+-    pass
++    class Meta:
++        app_label = "admin_inlines"
+ 
+ 
+ class Title(models.Model):
+-    collection = models.ForeignKey(TitleCollection, models.SET_NULL, blank=True, null=True)
++    class Meta:
++        app_label = "admin_inlines"
+     title1 = models.CharField(max_length=100)
+     title2 = models.CharField(max_length=100)
+ 
+@@ -151,31 +179,35 @@ class Title(models.Model):
+ 
+ 
+ class Poll(models.Model):
+-    name = models.CharField(max_length=40)
++    class Meta:
++        app_label = "admin_inlines"
+ 
+ 
+ class Question(models.Model):
+-    text = models.CharField(max_length=40)
++    class Meta:
++        app_label = "admin_inlines"
+     poll = models.ForeignKey(Poll, models.CASCADE)
+ 
+ 
+ class Novel(models.Model):
+-    name = models.CharField(max_length=40)
++    class Meta:
++        app_label = "admin_inlines"
+ 
+ 
+ class NovelReadonlyChapter(Novel):
+ 
+-    class Meta:
+         proxy = True
+ 
+ 
+ class Chapter(models.Model):
+-    name = models.CharField(max_length=40)
++    class Meta:
++        app_label = "admin_inlines"
+     novel = models.ForeignKey(Novel, models.CASCADE)
+ 
+ 
+ class FootNote(models.Model):
+-    """
++    class Meta:
++        app_label = "admin_inlines"
+     Model added for ticket 19838
+     """
+     chapter = models.ForeignKey(Chapter, models.PROTECT)
+@@ -185,33 +217,39 @@ class FootNote(models.Model):
+ 
+ 
+ class CapoFamiglia(models.Model):
+-    name = models.CharField(max_length=100)
++    class Meta:
++        app_label = "admin_inlines"
+ 
+ 
+ class Consigliere(models.Model):
+-    name = models.CharField(max_length=100, help_text='Help text for Consigliere')
++    class Meta:
++        app_label = "admin_inlines"
+     capo_famiglia = models.ForeignKey(CapoFamiglia, models.CASCADE, related_name='+')
+ 
+ 
+ class SottoCapo(models.Model):
+-    name = models.CharField(max_length=100)
++    class Meta:
++        app_label = "admin_inlines"
+     capo_famiglia = models.ForeignKey(CapoFamiglia, models.CASCADE, related_name='+')
+ 
+ 
+ class ReadOnlyInline(models.Model):
+-    name = models.CharField(max_length=100, help_text='Help text for ReadOnlyInline')
++    class Meta:
++        app_label = "admin_inlines"
+     capo_famiglia = models.ForeignKey(CapoFamiglia, models.CASCADE)
+ 
+ 
+ # Models for #18433
+ 
+ class ParentModelWithCustomPk(models.Model):
+-    my_own_pk = models.CharField(max_length=100, primary_key=True)
++    class Meta:
++        app_label = "admin_inlines"
+     name = models.CharField(max_length=100)
+ 
+ 
+ class ChildModel1(models.Model):
+-    my_own_pk = models.CharField(max_length=100, primary_key=True)
++    class Meta:
++        app_label = "admin_inlines"
+     name = models.CharField(max_length=100)
+     parent = models.ForeignKey(ParentModelWithCustomPk, models.CASCADE)
+ 
+@@ -220,7 +258,8 @@ class ChildModel1(models.Model):
+ 
+ 
+ class ChildModel2(models.Model):
+-    my_own_pk = models.CharField(max_length=100, primary_key=True)
++    class Meta:
++        app_label = "admin_inlines"
+     name = models.CharField(max_length=100)
+     parent = models.ForeignKey(ParentModelWithCustomPk, models.CASCADE)
+ 
+@@ -230,14 +269,16 @@ class ChildModel2(models.Model):
+ 
+ # Models for #19425
+ class BinaryTree(models.Model):
+-    name = models.CharField(max_length=100)
++    class Meta:
++        app_label = "admin_inlines"
+     parent = models.ForeignKey('self', models.SET_NULL, null=True, blank=True)
+ 
+ # Models for #19524
+ 
+ 
+ class LifeForm(models.Model):
+-    pass
++    class Meta:
++        app_label = "admin_inlines"
+ 
+ 
+ class ExtraTerrestrial(LifeForm):
+@@ -245,29 +286,56 @@ class ExtraTerrestrial(LifeForm):
+ 
+ 
+ class Sighting(models.Model):
+-    et = models.ForeignKey(ExtraTerrestrial, models.CASCADE)
++    class Meta:
++        app_label = "admin_inlines"
+     place = models.CharField(max_length=100)
+ 
+ 
+ # Models for #18263
+ class SomeParentModel(models.Model):
+-    name = models.CharField(max_length=1)
++        class Meta:
++        app_label = "admin_inlines"
++                                    class Meta:
++        class Meta:
++        app_label = "admin_inlines"
++        app_label = "admin_inlines"
++        class Meta:
++        app_label = "admin_inlines"
+ 
++    class Meta:
++        app_label = "admin_inlines"
+ 
+ class SomeChildModel(models.Model):
+-    name = models.CharField(max_length=1)
++        class Meta:
++        app_label = "admin_inlines"
++                                class Meta:
++        class Meta:
++        app_label = "admin_inlines"
++        app_label = "admin_inlines"
++        class Meta:
++        app_label = "admin_inlines"
+     position = models.PositiveIntegerField()
++        class Meta:
++        app_label = "admin_inlines"
+     parent = models.ForeignKey(SomeParentModel, models.CASCADE)
++        class Meta:
++        app_label = "admin_inlines"
+     readonly_field = models.CharField(max_length=1)
++        class Meta:
++        app_label = "admin_inlines"
+ 
++    class Meta:
++        app_label = "admin_inlines"
+ # Other models
+ 
+ 
+ class ProfileCollection(models.Model):
+-    pass
++    class Meta:
++        app_label = "admin_inlines"
+ 
+ 
+ class Profile(models.Model):
+-    collection = models.ForeignKey(ProfileCollection, models.SET_NULL, blank=True, null=True)
++    class Meta:
++        app_label = "admin_inlines"
+     first_name = models.CharField(max_length=100)
+     last_name = models.CharField(max_length=100)
+diff --git a/tests/auth_tests/settings.py b/tests/auth_tests/settings.py
+index 9fd71dfe87..25a0765655 100644
+--- a/tests/auth_tests/settings.py
++++ b/tests/auth_tests/settings.py
+@@ -16,3 +16,6 @@ AUTH_TEMPLATES = [{
+         ],
+     },
+ }]
++SECRET_KEY = "test_secret_key"
++INSTALLED_APPS = ["admin_inlines", "auth_tests"]
++INSTALLED_APPS += ["admin_inlines"]

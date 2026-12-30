@@ -1,0 +1,167 @@
+diff --git a/sympy/simplify/__init__.py b/sympy/simplify/__init__.py
+index 1e30271a21..33475edffe 100644
+--- a/sympy/simplify/__init__.py
++++ b/sympy/simplify/__init__.py
+@@ -4,9 +4,9 @@
+ the expression E**(pi*I) will be converted into -1
+ the expression (x+x)**2 will be converted into 4*x**2
+ """
+-from .simplify import (simplify, hypersimp, hypersimilar,
+-    logcombine, separatevars, posify, besselsimp,
+-    signsimp, bottom_up, nsimplify)
++from .simplify import (simplify, hypersimp, hypersimilar, posify)
++logcombine, separatevars, posify, besselsimp,
++signsimp, bottom_up, nsimplify
+ 
+ from .fu import FU, fu
+ 
+diff --git a/sympy/simplify/simplify.py b/sympy/simplify/simplify.py
+index c6b511f206..8280137391 100644
+--- a/sympy/simplify/simplify.py
++++ b/sympy/simplify/simplify.py
+@@ -199,8 +199,24 @@ def _is_sum_surds(p):
+     return True
+ 
+ 
+-def posify(eq):
+-    """Return eq (with generic symbols made positive) and a
++"""Return eq (with generic symbols made positive) and a
++    def posify(eq):
++        eq = sympify(eq)
++        if iterable(eq):
++            f = type(eq)
++            eq = list(eq)
++            syms = set()
++            for e in eq:
++                syms = syms.union(e.atoms(Symbol))
++            reps = {}
++            for s in syms:
++                reps.update(dict((v, k) for k, v in posify(s)[1].items()))
++            for i, e in enumerate(eq):
++                eq[i] = e.subs(reps)
++            return f(eq), {r: s for s, r in reps.items()}
++        reps = {s: Dummy(s.name, positive=True, **{k: v for k, v in s.assumptions0.items() if k in ["finite", "integer", "rational", "prime", "even", "odd"]}) for s in eq.free_symbols if s.is_positive is None}
++        eq = eq.subs(reps)
++        return eq, {r: s for s, r in reps.items()}
+     dictionary containing the mapping between the old and new
+     symbols.
+ 
+@@ -237,23 +253,21 @@ def posify(eq):
+     >>> solve(*eq_x)
+     [2]
+     """
+-    eq = sympify(eq)
+-    if iterable(eq):
++eq = sympify(eq)
++if iterable(eq):
+         f = type(eq)
+         eq = list(eq)
+         syms = set()
+         for e in eq:
+             syms = syms.union(e.atoms(Symbol))
+-        reps = {}
+         for s in syms:
+             reps.update(dict((v, k) for k, v in posify(s)[1].items()))
+         for i, e in enumerate(eq):
+             eq[i] = e.subs(reps)
+         return f(eq), {r: s for s, r in reps.items()}
+ 
+-    reps = {s: Dummy(s.name, positive=True)
+-                 for s in eq.free_symbols if s.is_positive is None}
+-    eq = eq.subs(reps)
++        reps = {s: Dummy(s.name, positive=True, **{k: v for k, v in s.assumptions0.items() if k in ["finite", "integer", "rational", "prime", "even", "odd"]}) for s in eq.free_symbols if s.is_positive is None}
++                                                                                                            eq = eq.subs(reps)
+     return eq, {r: s for s, r in reps.items()}
+ 
+ 
+@@ -1411,7 +1425,6 @@ def _real_to_rational(expr, tolerance=None, rational_conversion='base10'):
+     expr = _sympify(expr)
+     inf = Float('inf')
+     p = expr
+-    reps = {}
+     reduce_num = None
+     if tolerance is not None and tolerance < 1:
+         reduce_num = ceiling(1/tolerance)
+diff --git a/temp_posify_definition.sed b/temp_posify_definition.sed
+new file mode 100644
+index 0000000000..c5163db312
+--- /dev/null
++++ b/temp_posify_definition.sed
+@@ -0,0 +1,18 @@
++/"""Return eq (with generic symbols made positive) and a/a\
++    def posify(eq):\
++        eq = sympify(eq)\
++        if iterable(eq):\
++            f = type(eq)\
++            eq = list(eq)\
++            syms = set()\
++            for e in eq:\
++                syms = syms.union(e.atoms(Symbol))\
++            reps = {}\
++            for s in syms:\
++                reps.update(dict((v, k) for k, v in posify(s)[1].items()))\
++            for i, e in enumerate(eq):\
++                eq[i] = e.subs(reps)\
++            return f(eq), {r: s for s, r in reps.items()}\
++        reps = {s: Dummy(s.name, positive=True, **{k: v for k, v in s.assumptions0.items() if k in ["finite", "integer", "rational", "prime", "even", "odd"]}) for s in eq.free_symbols if s.is_positive is None}\
++        eq = eq.subs(reps)\
++        return eq, {r: s for s, r in reps.items()}
+diff --git a/temp_sed_command.sed b/temp_sed_command.sed
+new file mode 100644
+index 0000000000..333a846577
+--- /dev/null
++++ b/temp_sed_command.sed
+@@ -0,0 +1,40 @@
++/def posify(/,/reps = {/d
++/def posify(/a\
++    """Return eq (with generic symbols made positive) and a\
++    dictionary containing the mapping between the old and new\
++    symbols.\
++\
++    Any symbol that has positive=None will be replaced with a positive dummy\
++    symbol having the same name. This replacement will allow more symbolic\
++    processing of expressions, especially those involving powers and\
++    logarithms.\
++\
++    A dictionary that can be sent to subs to restore eq to its original\
++    symbols is also returned.\
++\
++    >>> from sympy import posify, Symbol, log, solve\
++    >>> from sympy.abc import x\
++    >>> posify(x + Symbol('p', positive=True) + Symbol('n', negative=True))\
++    (_x + n + p, {_x: x})\
++\
++    >>> eq = 1/x\
++    >>> log(eq).expand()\
++    log(1/x)\
++    >>> log(posify(eq)[0]).expand()\
++    -log(_x)\
++    >>> p, rep = posify(eq)\
++    >>> log(p).expand().subs(rep)\
++    -log(x)\
++\
++    It is possible to apply the same transformations to an iterable\
++    of expressions:\
++\
++    >>> eq = x**2 - 4\
++    >>> solve(eq, x)\
++    [-2, 2]\
++    >>> eq_x, reps = posify([eq, x]); eq_x\
++    [_x**2 - 4, _x]\
++    >>> solve(*eq_x)\
++    [2]\
++    """\
++    reps = {s: Dummy(s.name, positive=True, **{k: v for k, v in s.assumptions0.items() if k in ["finite", "integer", "rational", "prime", "even", "odd"]}) for s in eq.free_symbols if s.is_positive is None}
+diff --git a/test_posify.py b/test_posify.py
+new file mode 100644
+index 0000000000..7c29a5c1dc
+--- /dev/null
++++ b/test_posify.py
+@@ -0,0 +1,7 @@
++from sympy import Symbol, posify
++
++x = Symbol('x', finite=True)
++xp, rep = posify(x)
++
++print("Original Assumptions:", x._assumptions)
++print("Posify Assumptions:", xp._assumptions)

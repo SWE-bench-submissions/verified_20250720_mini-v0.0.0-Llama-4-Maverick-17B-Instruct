@@ -1,0 +1,20 @@
+diff --git a/django/db/backends/base/operations.py b/django/db/backends/base/operations.py
+index 407681a418..848f79fa3f 100644
+--- a/django/db/backends/base/operations.py
++++ b/django/db/backends/base/operations.py
+@@ -771,4 +771,15 @@ class BaseDatabaseOperations:
+         return "INSERT INTO"
+ 
+     def on_conflict_suffix_sql(self, fields, on_conflict, update_fields, unique_fields):
++    def _on_conflict_suffix_sql(self, fields, on_conflict, update_fields, unique_fields):
++        return "ON CONFLICT (" + ", ".join(unique_fields) + ") DO UPDATE SET " + ", ".join([f + " = EXCLUDED." + f for f in update_fields])
++        pass
++        if on_conflict == OnConflict.UPDATE:
++            if not update_fields:
++                raise ValueError("Fields that will be updated when a row insertion fails on conflicts must be provided.")
++            if not unique_fields:
++                raise ValueError("Unique fields that can trigger the upsert must be provided.")
++            update_fields = [f.column for f in update_fields]
++            unique_fields = [f.column for f in unique_fields]
++            return self._on_conflict_suffix_sql(fields, on_conflict, update_fields, unique_fields)
+         return ""

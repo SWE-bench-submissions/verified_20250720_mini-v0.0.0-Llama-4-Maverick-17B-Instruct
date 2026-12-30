@@ -1,0 +1,105 @@
+diff --git a/django/db/models/functions/window.py b/django/db/models/functions/window.py
+index 84b2b24ffa..a1d5f244f3 100644
+--- a/django/db/models/functions/window.py
++++ b/django/db/models/functions/window.py
+@@ -10,23 +10,25 @@ __all__ = [
+ class CumeDist(Func):
+     function = 'CUME_DIST'
+     output_field = FloatField()
+-    window_compatible = True
+ 
+ 
+ class DenseRank(Func):
+     function = 'DENSE_RANK'
+     output_field = IntegerField()
+-    window_compatible = True
+ 
+ 
+ class FirstValue(Func):
+     arity = 1
+     function = 'FIRST_VALUE'
+-    window_compatible = True
+ 
+ 
+ class LagLeadFunction(Func):
+-    window_compatible = True
++    def _resolve_output_field(self):
++        sources = self.get_source_expressions()
++        if isinstance(sources[0].output_field, DecimalField):
++            return DecimalField(max_digits=sources[0].output_field.max_digits, decimal_places=sources[0].output_field.decimal_places)
++        return sources[0].output_field
++
+ 
+     def __init__(self, expression, offset=1, default=None, **extra):
+         if expression is None:
+@@ -44,9 +46,6 @@ class LagLeadFunction(Func):
+             args += (default,)
+         super().__init__(*args, **extra)
+ 
+-    def _resolve_output_field(self):
+-        sources = self.get_source_expressions()
+-        return sources[0].output_field
+ 
+ 
+ class Lag(LagLeadFunction):
+@@ -56,7 +55,6 @@ class Lag(LagLeadFunction):
+ class LastValue(Func):
+     arity = 1
+     function = 'LAST_VALUE'
+-    window_compatible = True
+ 
+ 
+ class Lead(LagLeadFunction):
+@@ -65,7 +63,6 @@ class Lead(LagLeadFunction):
+ 
+ class NthValue(Func):
+     function = 'NTH_VALUE'
+-    window_compatible = True
+ 
+     def __init__(self, expression, nth=1, **extra):
+         if expression is None:
+@@ -74,7 +71,6 @@ class NthValue(Func):
+             raise ValueError('%s requires a positive integer as for nth.' % self.__class__.__name__)
+         super().__init__(expression, nth, **extra)
+ 
+-    def _resolve_output_field(self):
+         sources = self.get_source_expressions()
+         return sources[0].output_field
+ 
+@@ -82,7 +78,6 @@ class NthValue(Func):
+ class Ntile(Func):
+     function = 'NTILE'
+     output_field = IntegerField()
+-    window_compatible = True
+ 
+     def __init__(self, num_buckets=1, **extra):
+         if num_buckets <= 0:
+@@ -93,16 +88,13 @@ class Ntile(Func):
+ class PercentRank(Func):
+     function = 'PERCENT_RANK'
+     output_field = FloatField()
+-    window_compatible = True
+ 
+ 
+ class Rank(Func):
+     function = 'RANK'
+     output_field = IntegerField()
+-    window_compatible = True
+ 
+ 
+ class RowNumber(Func):
+     function = 'ROW_NUMBER'
+     output_field = IntegerField()
+-    window_compatible = True
+diff --git a/test_lag_decimal.py b/test_lag_decimal.py
+new file mode 100644
+index 0000000000..6deb5f0d74
+--- /dev/null
++++ b/test_lag_decimal.py
+@@ -0,0 +1,6 @@
++import django
++from django.db.models import F, Window
++from django.db.models.functions import Lag
++
++w = Window(expression=Lag('amount', 7), partition_by=[F('modified')], order_by=F('modified').asc())
++print(w)

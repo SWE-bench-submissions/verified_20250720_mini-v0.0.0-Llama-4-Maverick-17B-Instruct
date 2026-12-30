@@ -1,0 +1,51 @@
+diff --git a/manage.py b/manage.py
+new file mode 100644
+index 0000000000..cb197a573b
+--- /dev/null
++++ b/manage.py
+@@ -0,0 +1,8 @@
++import os
++import sys
++from django.core.management import execute_from_command_line
++
++if __name__ == '__main__':
++    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'test_settings')
++    execute_from_command_line(sys.argv)
++
+diff --git a/test_exists_subquery.py b/test_exists_subquery.py
+new file mode 100644
+index 0000000000..b9bbe47a04
+--- /dev/null
++++ b/test_exists_subquery.py
+@@ -0,0 +1,12 @@
++from django.db import models
++from django.apps import apps
++from django.db.models import Exists
++
++if not apps.ready:
++    print("Apps are not ready")
++
++class MyModel(models.Model):
++    name = models.CharField(max_length=100)
++
++qs = MyModel.objects.filter(~Exists(MyModel.objects.none()), name='test')
++print(qs.query)
+diff --git a/test_settings.py b/test_settings.py
+new file mode 100644
+index 0000000000..6a844fabe3
+--- /dev/null
++++ b/test_settings.py
+@@ -0,0 +1,13 @@
++import os
++
++SECRET_KEY = 'fake-key'
++INSTALLED_APPS = [
++    'django.contrib.contenttypes',
++    'test_exists_subquery',
++]
++DATABASES = {
++    'default': {
++        'ENGINE': 'django.db.backends.sqlite3',
++        'NAME': 'test.db',
++    }
++}

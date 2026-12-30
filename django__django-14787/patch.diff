@@ -1,0 +1,41 @@
+diff --git a/django/utils/decorators.py b/django/utils/decorators.py
+index 5c9a5d01c7..a40ad4a3db 100644
+--- a/django/utils/decorators.py
++++ b/django/utils/decorators.py
+@@ -11,6 +11,9 @@ class classonlymethod(classmethod):
+ 
+ 
+ def _update_method_wrapper(_wrapper, decorator):
++    # Update _wrapper with attributes from bound_method if available
++    if hasattr(decorator, "func") and hasattr(decorator.func, "__name__"):
++        update_wrapper(_wrapper, decorator.func)
+     # _multi_decorate()'s bound_method isn't available in this scope. Cheat by
+     # using it on a dummy function.
+     @decorator
+diff --git a/test_method_decorator.py b/test_method_decorator.py
+new file mode 100644
+index 0000000000..165c89ef75
+--- /dev/null
++++ b/test_method_decorator.py
+@@ -0,0 +1,21 @@
++from django.utils.decorators import method_decorator
++from functools import wraps
++
++def logger(func):
++    func = getattr(func, "func", func)
++    @wraps(func)
++    def inner(*args, **kwargs):
++        try:
++            result = func(*args, **kwargs)
++        except Exception as e:
++            result = str(e)
++        finally:
++            print(f"{func.__name__} called with args: {args[1:]} and kwargs: {kwargs} resulting: {result}")
++    return inner
++
++class Test:
++    @method_decorator(logger)
++    def hello_world(self):
++        return "hello"
++
++Test().hello_world()

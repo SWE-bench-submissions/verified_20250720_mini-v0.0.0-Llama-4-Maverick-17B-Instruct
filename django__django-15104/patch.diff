@@ -1,0 +1,76 @@
+diff --git a/django/db/migrations/autodetector.py b/django/db/migrations/autodetector.py
+index 97977d72ef..bf9c2acd26 100644
+--- a/django/db/migrations/autodetector.py
++++ b/django/db/migrations/autodetector.py
+@@ -96,7 +96,7 @@ class MigrationAutodetector:
+         for name, field in sorted(fields.items()):
+             deconstruction = self.deep_deconstruct(field)
+             if field.remote_field and field.remote_field.model:
+-                del deconstruction[2]['to']
++                deconstruction[2].pop('to', None)
+             fields_def.append(deconstruction)
+         return fields_def
+ 
+diff --git a/tests/field_deconstruction/tests.py b/tests/field_deconstruction/tests.py
+index b2fb097100..f15738a39f 100644
+--- a/tests/field_deconstruction/tests.py
++++ b/tests/field_deconstruction/tests.py
+@@ -1,3 +1,4 @@
++print("Test file executed")
+ from django.apps import apps
+ from django.db import models
+ from django.test import SimpleTestCase, override_settings
+@@ -523,6 +524,13 @@ class FieldDeconstructionTests(SimpleTestCase):
+         self.assertEqual(kwargs, {'auto_now_add': True})
+ 
+     def test_url_field(self):
++
++        field = CustomFKField(on_delete=models.CASCADE)
++        name, path, args, kwargs = field.deconstruct()
++        self.assertEqual(path, "field_deconstruction.CustomFKField")
++        self.assertEqual(args, [])
++        self.assertEqual(kwargs, {"on_delete": models.CASCADE})
++
+         field = models.URLField()
+         name, path, args, kwargs = field.deconstruct()
+         self.assertEqual(path, "django.db.models.URLField")
+@@ -535,6 +543,30 @@ class FieldDeconstructionTests(SimpleTestCase):
+         self.assertEqual(kwargs, {"max_length": 231})
+ 
+     def test_binary_field(self):
++
++class FieldDeconstructionTests(SimpleTestCase):
++    ...
++    def test_custom_fk(self):
++        class CustomFKField(models.ForeignKey):
++            def __init__(self, *args, **kwargs):
++                kwargs["to"] = "field_deconstruction.HardcodedModel"
++                super().__init__(*args, **kwargs)
++            def deconstruct(self):
++                name, path, args, kwargs = super().deconstruct()
++                del kwargs["to"]
++                return name, path, args, kwargs
++        field = CustomFKField(on_delete=models.CASCADE)
++        name, path, args, kwargs = field.deconstruct()
++        self.assertEqual(path, "field_deconstruction.CustomFKField")
++        self.assertEqual(args, [])
++        self.assertEqual(kwargs, {"on_delete": models.CASCADE})
++
++        field = CustomFKField(on_delete=models.CASCADE)
++        name, path, args, kwargs = field.deconstruct()
++        self.assertEqual(path, "field_deconstruction.CustomFKField")
++        self.assertEqual(args, [])
++        self.assertEqual(kwargs, {"on_delete": models.CASCADE})
++
+         field = models.BinaryField()
+         name, path, args, kwargs = field.deconstruct()
+         self.assertEqual(path, "django.db.models.BinaryField")
+@@ -544,3 +576,8 @@ class FieldDeconstructionTests(SimpleTestCase):
+         name, path, args, kwargs = field.deconstruct()
+         self.assertEqual(args, [])
+         self.assertEqual(kwargs, {'editable': True})
++        field = CustomFKField(on_delete=models.CASCADE)
++        name, path, args, kwargs = field.deconstruct()
++        self.assertEqual(path, 'path.to.CustomFKField')
++        self.assertEqual(args, [])
++        self.assertEqual(kwargs, {'on_delete': models.CASCADE})

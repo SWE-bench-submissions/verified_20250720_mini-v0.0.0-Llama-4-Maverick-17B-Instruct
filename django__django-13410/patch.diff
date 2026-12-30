@@ -1,0 +1,60 @@
+diff --git a/django/core/files/locks.py b/django/core/files/locks.py
+index c46b00b905..4938347ea7 100644
+--- a/django/core/files/locks.py
++++ b/django/core/files/locks.py
+@@ -107,9 +107,15 @@ else:
+             return True
+     else:
+         def lock(f, flags):
+-            ret = fcntl.flock(_fd(f), flags)
+-            return ret == 0
++            try:
++                fcntl.flock(_fd(f), flags)
++                return True
++            except OSError:
++                return False
+ 
+         def unlock(f):
+-            ret = fcntl.flock(_fd(f), fcntl.LOCK_UN)
+-            return ret == 0
++            try:
++                fcntl.flock(_fd(f), fcntl.LOCK_UN)
++                return True
++            except OSError:
++                return False
+diff --git a/test_locks.py b/test_locks.py
+new file mode 100644
+index 0000000000..dbac5bc1f2
+--- /dev/null
++++ b/test_locks.py
+@@ -0,0 +1,30 @@
++import os
++from django.core.files import locks
++
++def test_locking():
++    with open('test_file.txt', 'w') as f:
++        try:
++            locks.lock(f, locks.LOCK_EX | locks.LOCK_NB)
++            print("Lock acquired successfully")
++        except Exception as e:
++            print(f"Failed to acquire lock: {e}")
++
++    with open('test_file.txt', 'r') as f:
++        try:
++            locks.lock(f, locks.LOCK_EX | locks.LOCK_NB)
++            print("Lock acquired again (should not happen)")
++        except Exception as e:
++            print(f"Failed to acquire lock again: {e}")
++
++    with open('test_file.txt', 'r') as f:
++        locks.unlock(f)
++        try:
++            locks.lock(f, locks.LOCK_EX | locks.LOCK_NB)
++            print("Lock acquired after unlock")
++        except Exception as e:
++            print(f"Failed to acquire lock after unlock: {e}")
++
++    os.remove('test_file.txt')
++
++if __name__ == "__main__":
++    test_locking()

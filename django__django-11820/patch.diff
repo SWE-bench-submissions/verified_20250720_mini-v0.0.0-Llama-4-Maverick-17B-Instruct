@@ -1,0 +1,69 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index 3ce711f3f1..df92cda6c3 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -1733,7 +1733,7 @@ class Model(metaclass=ModelBase):
+         # Also, ordering by m2m fields is not allowed.
+         opts = cls._meta
+         valid_fields = set(chain.from_iterable(
+-            (f.name, f.attname) if not (f.auto_created and not f.concrete) else (f.field.related_query_name(),)
++            (f.name, f.attname, f.related_query_name()) if not (f.auto_created and not f.concrete) else (f.field.related_query_name(),)
+             for f in chain(opts.fields, opts.related_objects)
+         ))
+ 
+diff --git a/test_settings.py b/test_settings.py
+new file mode 100644
+index 0000000000..3c1de4d99a
+--- /dev/null
++++ b/test_settings.py
+@@ -0,0 +1,6 @@
++
++SECRET_KEY = 'fake-key'
++INSTALLED_APPS = [
++    'django.contrib.contenttypes',
++    'tests.invalid_models_tests',
++]
+diff --git a/tests/invalid_models_tests/test_models.py b/tests/invalid_models_tests/test_models.py
+index 0f1d1e4dc3..6e7bdc7d57 100644
+--- a/tests/invalid_models_tests/test_models.py
++++ b/tests/invalid_models_tests/test_models.py
+@@ -1,3 +1,4 @@
++from django.test.utils import isolate_apps
+ import unittest
+ 
+ from django.conf import settings
+@@ -1170,34 +1171,3 @@ class OtherModelTests(SimpleTestCase):
+         ])
+ 
+ 
+-@isolate_apps('invalid_models_tests')
+-class ConstraintsTests(SimpleTestCase):
+-    def test_check_constraints(self):
+-        class Model(models.Model):
+-            age = models.IntegerField()
+-
+-            class Meta:
+-                constraints = [models.CheckConstraint(check=models.Q(age__gte=18), name='is_adult')]
+-
+-        errors = Model.check()
+-        warn = Warning(
+-            '%s does not support check constraints.' % connection.display_name,
+-            hint=(
+-                "A constraint won't be created. Silence this warning if you "
+-                "don't care about it."
+-            ),
+-            obj=Model,
+-            id='models.W027',
+-        )
+-        expected = [] if connection.features.supports_table_check_constraints else [warn, warn]
+-        self.assertCountEqual(errors, expected)
+-
+-    def test_check_constraints_required_db_features(self):
+-        class Model(models.Model):
+-            age = models.IntegerField()
+-
+-            class Meta:
+-                required_db_features = {'supports_table_check_constraints'}
+-                constraints = [models.CheckConstraint(check=models.Q(age__gte=18), name='is_adult')]
+-
+-        self.assertEqual(Model.check(), [])

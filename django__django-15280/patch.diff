@@ -1,0 +1,108 @@
+diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py
+index d5aa968400..d8436246fd 100644
+--- a/django/db/models/fields/related_descriptors.py
++++ b/django/db/models/fields/related_descriptors.py
+@@ -120,6 +120,9 @@ class ForwardManyToOneDescriptor:
+     def get_prefetch_queryset(self, instances, queryset=None):
+         if queryset is None:
+             queryset = self.get_queryset()
++        if queryset._known_related_objects:
++                    queryset._known_related_objects = {}
++
+         queryset._add_hints(instance=instances[0])
+ 
+         rel_obj_attr = self.field.get_foreign_related_value
+@@ -147,6 +150,9 @@ class ForwardManyToOneDescriptor:
+                 instance = instances_dict[rel_obj_attr(rel_obj)]
+                 remote_field.set_cached_value(rel_obj, instance)
+         return queryset, rel_obj_attr, instance_attr, True, self.field.get_cache_name(), False
++        if field_names := list(queryset.query.deferred_loading[0]):
++            queryset = queryset.only(*field_names)
++
+ 
+     def get_object(self, instance):
+         qs = self.get_queryset(instance=instance)
+@@ -365,6 +371,9 @@ class ReverseOneToOneDescriptor:
+     def get_prefetch_queryset(self, instances, queryset=None):
+         if queryset is None:
+             queryset = self.get_queryset()
++        if queryset._known_related_objects:
++                    queryset._known_related_objects = {}
++
+         queryset._add_hints(instance=instances[0])
+ 
+         rel_obj_attr = self.related.field.get_local_related_value
+@@ -379,6 +388,9 @@ class ReverseOneToOneDescriptor:
+             instance = instances_dict[rel_obj_attr(rel_obj)]
+             self.related.field.set_cached_value(rel_obj, instance)
+         return queryset, rel_obj_attr, instance_attr, True, self.related.get_cache_name(), False
++        if field_names := list(queryset.query.deferred_loading[0]):
++            queryset = queryset.only(*field_names)
++
+ 
+     def __get__(self, instance, cls=None):
+         """
+@@ -650,6 +662,9 @@ def create_reverse_many_to_one_manager(superclass, rel):
+                 setattr(rel_obj, self.field.name, instance)
+             cache_name = self.field.remote_field.get_cache_name()
+             return queryset, rel_obj_attr, instance_attr, False, cache_name, False
++        if field_names := list(queryset.query.deferred_loading[0]):
++            queryset = queryset.only(*field_names)
++
+ 
+         def add(self, *objs, bulk=True):
+             self._remove_prefetched_objects()
+diff --git a/test_deferred_fields.py b/test_deferred_fields.py
+new file mode 100644
+index 0000000000..4659b810d1
+--- /dev/null
++++ b/test_deferred_fields.py
+@@ -0,0 +1,48 @@
++import os
++from django.conf import settings
++os.environ["DJANGO_SETTINGS_MODULE"] = "test_settings"
++settings.configure(INSTALLED_APPS=["__main__"], DATABASES={"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}})
++
++import django
++django.setup()
++
++from django.db import models
++from django.db import connection
++
++def create_models():
++    class User(models.Model):
++        email = models.EmailField()
++        kind = models.CharField(max_length=10, choices=[("ADMIN", "Admin"), ("REGULAR", "Regular")])
++
++    class Profile(models.Model):
++        full_name = models.CharField(max_length=255)
++        user = models.OneToOneField(User, on_delete=models.CASCADE)
++
++    with connection.schema_editor() as schema_editor:
++        schema_editor.create_model(User)
++        schema_editor.create_model(Profile)
++
++    return User, Profile
++
++User, Profile = create_models()
++
++from django.db.models import Prefetch
++
++def test_only_related_queryset():
++    user = User.objects.create(email="test@example.com", kind="ADMIN")
++    Profile.objects.create(user=user, full_name="Test Tester")
++    queryset = User.objects.only("email").prefetch_related(
++        Prefetch(
++            "profile",
++            queryset=Profile.objects.prefetch_related(
++                Prefetch("user", queryset=User.objects.only("kind"))
++            ),
++        )
++    )
++    user = queryset.first()
++    print(user.profile.user.get_deferred_fields())
++    print("Before accessing kind:", len(connection.queries))
++    print(user.profile.user.kind)
++    print("After accessing kind:", len(connection.queries))
++
++test_only_related_queryset()

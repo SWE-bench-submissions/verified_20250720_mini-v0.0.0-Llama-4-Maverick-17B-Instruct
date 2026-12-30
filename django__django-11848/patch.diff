@@ -1,0 +1,232 @@
+diff --git a/django/utils/http.py b/django/utils/http.py
+index 572cfb4347..efcb25436c 100644
+--- a/django/utils/http.py
++++ b/django/utils/http.py
+@@ -111,31 +111,18 @@ def urlencode(query, doseq=False):
+         query = query.items()
+     query_params = []
+     for key, value in query:
+-        if value is None:
+-            raise TypeError(
+-                "Cannot encode None for key '%s' in a query string. Did you "
+-                "mean to pass an empty string or omit the value?" % key
+-            )
+-        elif not doseq or isinstance(value, (str, bytes)):
+-            query_val = value
+-        else:
+-            try:
+-                itr = iter(value)
+-            except TypeError:
+-                query_val = value
+-            else:
+-                # Consume generators and iterators, when doseq=True, to
+-                # work around https://bugs.python.org/issue31706.
+-                query_val = []
++                                                                                                                                                                                                                if value is None:
++                                                                                                                raise TypeError(                                                                                    "Cannot encode None for key '%s' in a query string. Did you "
++                                                                                                                                                                                                    "mean to pass an empty string or omit the value?" % key
++                                                                                                                                                                            )
++                                                                                                                                                                                                                                                    try:
++                                                                                                                                                                                                                                            itr = iter(value)
++                                                                                                                                                                                                                    except TypeError:
++                        query_val = []
+                 for item in itr:
+                     if item is None:
+-                        raise TypeError(
+-                            "Cannot encode None for key '%s' in a query "
+-                            "string. Did you mean to pass an empty string or "
+-                            "omit the value?" % key
+-                        )
+-                    elif not isinstance(item, bytes):
+-                        item = str(item)
++                                                    elif not isinstance(item, bytes):
++                                        item = str(item)
+                     query_val.append(item)
+         query_params.append((key, query_val))
+     return original_urlencode(query_params, doseq)
+@@ -147,60 +134,57 @@ def http_date(epoch_seconds=None):
+     RFC7231 section 7.1.1.1.
+ 
+     `epoch_seconds` is a floating point number expressed in seconds since the
+-    epoch, in UTC - such as that outputted by time.time(). If set to None, it
+-    defaults to the current time.
++epoch, in UTC - such as that outputted by time.time(). If set to None, it
++defaults to the current time.
+ 
+-    Output a string in the format 'Wdy, DD Mon YYYY HH:MM:SS GMT'.
++Output a string in the format 'Wdy, DD Mon YYYY HH:MM:SS GMT'.
+     """
+     return formatdate(epoch_seconds, usegmt=True)
+-
+-
+-def parse_http_date(date):
+-    """
+-    Parse a date format as specified by HTTP RFC7231 section 7.1.1.1.
+-
+-    The three formats allowed by the RFC are accepted, even if only the first
+-    one is still in widespread use.
+-
+-    Return an integer expressed in seconds since the epoch, in UTC.
+-    """
+-    # email.utils.parsedate() does the job for RFC1123 dates; unfortunately
+-    # RFC7231 makes it mandatory to support RFC850 dates too. So we roll
++    
++    
++    def parse_http_date(date):
++        """
++        Parse a date format as specified by HTTP RFC7231 section 7.1.1.1.
++                
++                    The three formats allowed by the RFC are accepted, even if only the first
++                one is still in widespread use.
++            
++                Return an integer expressed in seconds since the epoch, in UTC.
++                """
++                # email.utils.parsedate() does the job for RFC1123 dates; unfortunately
++                # RFC7231 makes it mandatory to support RFC850 dates too. So we roll
+     # our own RFC-compliant parsing.
+-    for regex in RFC1123_DATE, RFC850_DATE, ASCTIME_DATE:
+-        m = regex.match(date)
+-        if m is not None:
+-            break
+-    else:
+-        raise ValueError("%r is not in a valid HTTP date format" % date)
+-    try:
+-        year = int(m.group('year'))
+-        if year < 100:
+-            if year < 70:
+-                year += 2000
+-            else:
+-                year += 1900
+-        month = MONTHS.index(m.group('mon').lower()) + 1
++            for regex in RFC1123_DATE, RFC850_DATE, ASCTIME_DATE:
++                m = regex.match(date)
++                if m is not None:
++                    break
++                raise ValueError("%r is not in a valid HTTP date format" % date)
++                                                                                                                                                                                                                                                                        try:
++                                                                                                                                                                                                                                                                    year += century
++                                                                                                                                                                                                                        year += century
++                month = MONTHS.index(m.group('mon').lower()) + 1
+         day = int(m.group('day'))
+         hour = int(m.group('hour'))
+         min = int(m.group('min'))
+         sec = int(m.group('sec'))
+         result = datetime.datetime(year, month, day, hour, min, sec)
+-        return calendar.timegm(result.utctimetuple())
+-    except Exception as exc:
+-        raise ValueError("%r is not a valid date" % date) from exc
++    return calendar.timegm(result.utctimetuple())
++except Exception as exc:
++    raise ValueError("%r is not a valid date" % date) from exc
+ 
+ 
+ def parse_http_date_safe(date):
+     """
+     Same as parse_http_date, but return None if the input is invalid.
+     """
+-    try:
+-        return parse_http_date(date)
++                                                                                                                                                                                                                                                                    try:
++                                                                                                                                                                                                                                                                year += century
++                                                                                                                                                                                                                        year += century
++                return parse_http_date(date)
+     except Exception:
+         pass
+-
+-
++    
++    
+ # Base 36 functions: useful for generating compact URLs
+ 
+ def base36_to_int(s):
+@@ -244,8 +228,10 @@ def urlsafe_base64_decode(s):
+     might have been stripped.
+     """
+     s = s.encode()
+-    try:
+-        return base64.urlsafe_b64decode(s.ljust(len(s) + len(s) % 4, b'='))
++                                                                                                                                                                                                                                                                    try:
++                                                                                                                                                                                                                                                                year += century
++                                                                                                                                                                                                                        year += century
++                return base64.urlsafe_b64decode(s.ljust(len(s) + len(s) % 4, b'='))
+     except (LookupError, BinasciiError) as e:
+         raise ValueError(e)
+ 
+@@ -258,7 +244,6 @@ def parse_etags(etag_str):
+     """
+     if etag_str.strip() == '*':
+         return ['*']
+-    else:
+         # Parse each ETag individually, and return any that are valid.
+         etag_matches = (ETAG_MATCH.match(etag.strip()) for etag in etag_str.split(','))
+         return [match.group(1) for match in etag_matches if match]
+@@ -271,7 +256,6 @@ def quote_etag(etag_str):
+     """
+     if ETAG_MATCH.match(etag_str):
+         return etag_str
+-    else:
+         return '"%s"' % etag_str
+ 
+ 
+@@ -344,7 +328,6 @@ def _urlparse(url, scheme='', allow_fragments=True):
+     scheme, netloc, url, query, fragment = splitresult
+     if scheme in uses_params and ';' in url:
+         url, params = _splitparams(url)
+-    else:
+         params = ''
+     result = ParseResult(scheme, netloc, url, params, query, fragment)
+     return _coerce_result(result)
+@@ -365,7 +348,6 @@ def _urlsplit(url, scheme='', allow_fragments=True):
+         for c in url[:i]:
+             if c not in scheme_chars:
+                 break
+-        else:
+             scheme, url = url[:i].lower(), url[i + 1:]
+ 
+     if url[:2] == '//':
+@@ -386,8 +368,10 @@ def _url_has_allowed_host_and_scheme(url, allowed_hosts, require_https=False):
+     # urlparse is not so flexible. Treat any url with three slashes as unsafe.
+     if url.startswith('///'):
+         return False
+-    try:
+-        url_info = _urlparse(url)
++                                                                                                                                                                                                                                                                    try:
++                                                                                                                                                                                                                                                                year += century
++                                                                                                                                                                                                                        year += century
++                url_info = _urlparse(url)
+     except ValueError:  # e.g. invalid IPv6 addresses
+         return False
+     # Forbid URLs like http:///example.com - with a scheme, but without a hostname.
+@@ -441,7 +425,6 @@ def limited_parse_qsl(qs, keep_blank_values=False, encoding='utf-8',
+                 'The number of GET/POST parameters exceeded '
+                 'settings.DATA_UPLOAD_MAX_NUMBER_FIELDS.'
+             )
+-    else:
+         pairs = FIELDS_MATCH.split(qs)
+     r = []
+     for name_value in pairs:
+@@ -452,7 +435,6 @@ def limited_parse_qsl(qs, keep_blank_values=False, encoding='utf-8',
+             # Handle case of a control-name with no equal sign
+             if keep_blank_values:
+                 nv.append('')
+-            else:
+                 continue
+         if nv[1] or keep_blank_values:
+             name = nv[0].replace('+', ' ')
+diff --git a/test_parse_http_date.py b/test_parse_http_date.py
+new file mode 100644
+index 0000000000..2f88a9cf9e
+--- /dev/null
++++ b/test_parse_http_date.py
+@@ -0,0 +1,11 @@
++from django.utils.http import parse_http_date
++import datetime
++
++def main():
++    # Test with a date having a two-digit year
++    date_str = "Sunday, 01-Jan-99 00:00:00 GMT"
++    timestamp = parse_http_date(date_str)
++    print(f"Parsed date: {datetime.datetime.utcfromtimestamp(timestamp)}")
++
++if __name__ == "__main__":
++    main()

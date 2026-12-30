@@ -1,0 +1,36 @@
+diff --git a/django/db/migrations/writer.py b/django/db/migrations/writer.py
+index a59f0c8dcb..1a5c8367de 100644
+--- a/django/db/migrations/writer.py
++++ b/django/db/migrations/writer.py
+@@ -72,6 +72,7 @@ class OperationWriter:
+                 imports.update(arg_imports)
+ 
+         imports = set()
++        sorted_imports = sorted(imports, key=lambda i: (i.split(" ")[0], i))
+         name, args, kwargs = self.operation.deconstruct()
+         operation_args = get_func_args(self.operation.__init__)
+ 
+@@ -134,6 +135,7 @@ class MigrationWriter:
+         }
+ 
+         imports = set()
++        sorted_imports = sorted(imports, key=lambda i: (i.split(" ")[0], i))
+ 
+         # Deconstruct operations
+         operations = []
+@@ -159,6 +161,7 @@ class MigrationWriter:
+         # Format imports nicely, swapping imports of functions from migration files
+         # for comments
+         migration_imports = set()
++        sorted_imports = sorted(imports, key=lambda i: (i.split(" ")[0], i))
+         for line in list(imports):
+             if re.match(r"^import (.*)\.\d+[^\s]*$", line):
+                 migration_imports.add(line.split("import")[1].strip())
+@@ -175,7 +178,6 @@ class MigrationWriter:
+ 
+         # Sort imports by the package / module to be imported (the part after
+         # "from" in "from ... import ..." or after "import" in "import ...").
+-        sorted_imports = sorted(imports, key=lambda i: i.split()[1])
+         items["imports"] = "\n".join(sorted_imports) + "\n" if imports else ""
+         if migration_imports:
+             items["imports"] += (

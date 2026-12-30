@@ -1,0 +1,30 @@
+diff --git a/django/contrib/sessions/backends/base.py b/django/contrib/sessions/backends/base.py
+index b5453160a5..b937f51a32 100644
+--- a/django/contrib/sessions/backends/base.py
++++ b/django/contrib/sessions/backends/base.py
+@@ -102,14 +102,19 @@ class SessionBase:
+         del self[self.TEST_COOKIE_NAME]
+ 
+     def _hash(self, value):
+-        # RemovedInDjango40Warning: pre-Django 3.1 format will be invalid.
+-        key_salt = "django.contrib.sessions" + self.__class__.__name__
+-        return salted_hmac(key_salt, value).hexdigest()
+-
++    # RemovedInDjango40Warning: pre-Django 3.1 format will be invalid.
++        serialized = serializer().dumps(session_dict)
++        hash = self._hash(serialized)
++        return base64.b64encode(hash.encode() + b":" + serialized).decode("ascii")
+     def encode(self, session_dict):
+         "Return the given session dictionary serialized and encoded as a string."
+-        return signing.dumps(
+-            session_dict, salt=self.key_salt, serializer=self.serializer,
++        if settings.DEFAULT_HASHING_ALGORITHM == "sha1":
++            return self._legacy_encode(session_dict, serializer=self.serializer)
++        else:
++            return signing.dumps(
++                session_dict, salt=self.key_salt, serializer=self.serializer,
++                compress=True,
++            )
+             compress=True,
+         )
+ 

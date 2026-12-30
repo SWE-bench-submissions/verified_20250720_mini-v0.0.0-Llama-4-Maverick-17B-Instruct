@@ -1,0 +1,58 @@
+diff --git a/test_chunks.py b/test_chunks.py
+new file mode 100644
+index 00000000..eb079afd
+--- /dev/null
++++ b/test_chunks.py
+@@ -0,0 +1,16 @@
++import xarray as xr
++import dask.array as da
++import os
++import psutil
++
++process = psutil.Process(os.getpid())
++mem_before = process.memory_info().rss / (1024 * 1024)
++data = da.random.random((1000, 1000), chunks=(100, 100))
++ds = xr.Dataset({'foo': (('x', 'y'), data)})
++mem_after_creation = process.memory_info().rss / (1024 * 1024)
++print(ds.chunks)
++mem_after_access = process.memory_info().rss / (1024 * 1024)
++
++print(f"Memory before: {mem_before} MB")
++print(f"Memory after creation: {mem_after_creation} MB")
++print(f"Memory after accessing chunks: {mem_after_access} MB")
+diff --git a/xarray/core/dataset.py b/xarray/core/dataset.py
+index 71646f50..4260895a 100644
+--- a/xarray/core/dataset.py
++++ b/xarray/core/dataset.py
+@@ -2135,7 +2135,14 @@ class Dataset(
+         Dataset.chunksizes
+         xarray.unify_chunks
+         """
+-        return get_chunksizes(self.variables.values())
++        chunks = {}
++        for v in self.variables.values():
++            if hasattr(v.data, "chunks"):
++                for dim, c in v.chunksizes.items():
++                    if dim in chunks and c != chunks[dim]:
++                        raise ValueError(f"Object has inconsistent chunks along dimension {dim}")
++                    chunks[dim] = c
++        return chunks
+ 
+     @property
+     def chunksizes(self) -> Mapping[Hashable, tuple[int, ...]]:
+@@ -2152,7 +2159,14 @@ class Dataset(
+         Dataset.chunks
+         xarray.unify_chunks
+         """
+-        return get_chunksizes(self.variables.values())
++        chunks = {}
++        for v in self.variables.values():
++            if hasattr(v.data, "chunks"):
++                for dim, c in v.chunksizes.items():
++                    if dim in chunks and c != chunks[dim]:
++                        raise ValueError(f"Object has inconsistent chunks along dimension {dim}")
++                    chunks[dim] = c
++        return chunks
+ 
+     def chunk(
+         self: T_Dataset,

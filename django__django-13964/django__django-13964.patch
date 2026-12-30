@@ -1,0 +1,89 @@
+diff --git a/sklearn/model_selection/__init__.py b/sklearn/model_selection/__init__.py
+index 82a9b9371..87059ee15 100644
+--- a/sklearn/model_selection/__init__.py
++++ b/sklearn/model_selection/__init__.py
+@@ -23,11 +23,9 @@ from ._validation import learning_curve
+ from ._validation import permutation_test_score
+ from ._validation import validation_curve
+ 
+-from ._search import GridSearchCV
+-from ._search import RandomizedSearchCV
+-from ._search import ParameterGrid
+-from ._search import ParameterSampler
+-from ._search import fit_grid_point
++from ..grid_search import ParameterGrid
++from ..grid_search import ParameterSampler
++from ..grid_search import fit_grid_point
+ 
+ __all__ = ('BaseCrossValidator',
+            'GridSearchCV',
+diff --git a/sklearn/model_selection/_search.py b/sklearn/model_selection/_search.py
+index 99d6096af..0092a3cfd 100644
+--- a/sklearn/model_selection/_search.py
++++ b/sklearn/model_selection/_search.py
+@@ -17,6 +17,7 @@ from collections import Mapping, namedtuple, defaultdict, Sequence, Iterable
+ from functools import partial, reduce
+ from itertools import product
+ import operator
++import time
+ import warnings
+ 
+ import numpy as np
+@@ -767,9 +768,13 @@ class BaseSearchCV(six.with_metaclass(ABCMeta, BaseEstimator,
+             self.best_estimator_ = clone(base_estimator).set_params(
+                 **self.best_params_)
+             if y is not None:
++                start_time = time.time()
+                 self.best_estimator_.fit(X, y, **fit_params)
++                self.refit_time_ = time.time() - start_time
+             else:
++                start_time = time.time()
+                 self.best_estimator_.fit(X, **fit_params)
++                self.refit_time_ = time.time() - start_time
+ 
+         # Store the only scorer not as a dict for single metric evaluation
+         self.scorer_ = scorers if self.multimetric_ else scorers['score']
+@@ -1037,6 +1042,9 @@ class GridSearchCV(BaseSearchCV):
+         above. ('split0_test_precision', 'mean_train_precision' etc.)
+ 
+     best_estimator_ : estimator or dict
++    refit_time_ : float
++        Time (in seconds) used to refit the best model on the whole dataset.
++        This is present only if ``refit`` is not ``False``.
+         Estimator that was chosen by the search, i.e. estimator
+         which gave highest score (or smallest loss if specified)
+         on the left out data. Not available if ``refit=False``.
+@@ -1345,6 +1353,9 @@ class RandomizedSearchCV(BaseSearchCV):
+         above. ('split0_test_precision', 'mean_train_precision' etc.)
+ 
+     best_estimator_ : estimator or dict
++    refit_time_ : float
++        Time (in seconds) used to refit the best model on the whole dataset.
++        This is present only if ``refit`` is not ``False``.
+         Estimator that was chosen by the search, i.e. estimator
+         which gave highest score (or smallest loss if specified)
+         on the left out data. Not available if ``refit=False``.
+diff --git a/test_refit_time.py b/test_refit_time.py
+new file mode 100644
+index 000000000..b82dd81de
+--- /dev/null
++++ b/test_refit_time.py
+@@ -0,0 +1,18 @@
++from sklearn.model_selection._search import BaseSearchCV
++import time
++from sklearn.model_selection import ParameterGrid
++class MockSearchCV(BaseSearchCV):
++    def __init__(self, estimator, scoring=None, fit_params=None, n_jobs=1, iid='warn', refit=True, cv=None, verbose=0, pre_dispatch='2*n_jobs', error_score='raise-deprecated', return_train_score=True):
++        self.fit_params = fit_params
++        self.estimator = estimator
++        super(MockSearchCV, self).__init__(estimator, scoring, fit_params, n_jobs, iid, refit, cv, verbose, pre_dispatch, error_score, return_train_score)
++    def _get_param_iterator(self):
++        return ParameterGrid([{'n_estimators': [3]}])
++
++from sklearn.ensemble import RandomForestClassifier
++from sklearn.datasets import load_iris
++
++X, y = load_iris(return_X_y=True)
++gs = MockSearchCV(estimator=RandomForestClassifier(), cv=3)
++gs.fit(X, y)
++print(gs.refit_time_)

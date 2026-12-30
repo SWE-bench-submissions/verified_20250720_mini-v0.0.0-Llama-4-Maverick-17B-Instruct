@@ -1,0 +1,51 @@
+diff --git a/django/db/backends/postgresql/client.py b/django/db/backends/postgresql/client.py
+index cf4df76882..667c6ef6c3 100644
+--- a/django/db/backends/postgresql/client.py
++++ b/django/db/backends/postgresql/client.py
+@@ -17,6 +17,13 @@ class DatabaseClient(BaseDatabaseClient):
+         dbname = conn_params.get('database', '')
+         user = conn_params.get('user', '')
+         passwd = conn_params.get('password', '')
++        options = conn_params.get('OPTIONS', {}) 
++        if sslrootcert := options.get('sslrootcert'): 
++            args += ["'sslrootcert='+sslrootcert+'"] 
++        if sslcert := options.get('sslcert'): 
++            args += ["'sslcert='+sslcert+'"] 
++        if sslkey := options.get('sslkey'): 
++            args += ["'sslkey='+sslkey+'"]
+ 
+         if user:
+             args += ['-U', user]
+@@ -24,10 +31,31 @@ class DatabaseClient(BaseDatabaseClient):
+             args += ['-h', host]
+         if port:
+             args += ['-p', str(port)]
++options = conn_params.get('OPTIONS', {}) 
++if sslrootcert := options.get('sslrootcert'): 
++    args += [f"--set=sslrootcert={sslrootcert}"] 
++if sslcert := options.get('sslcert'): 
++    args += [f"--set=sslcert={sslcert}"] 
++if sslkey := options.get('sslkey'): 
++    args += [f"--set=sslkey={sslkey}"]
+         args += [dbname]
+ 
++        subprocess_env = os.environ.copy() 
++        options = conn_params.get('OPTIONS', {}) 
++        if sslrootcert := options.get('sslrootcert'): 
++subprocess_env["PGSSLROOTCERT"] = sslrootcert
++        if sslcert := options.get('sslcert'): 
++subprocess_env["PGSSLCERT"] = sslcert
++        if sslkey := options.get('sslkey'): 
++subprocess_env["PGSSLKEY"] = sslkey
+         sigint_handler = signal.getsignal(signal.SIGINT)
+-        subprocess_env = os.environ.copy()
++        options = conn_params.get('OPTIONS', {}) 
++        if sslrootcert := options.get('sslrootcert'): 
++subprocess_env["PGSSLROOTCERT"] = sslrootcert
++        if sslcert := options.get('sslcert'): 
++subprocess_env["PGSSLCERT"] = sslcert
++        if sslkey := options.get('sslkey'): 
++subprocess_env["PGSSLKEY"] = sslkey
+         if passwd:
+             subprocess_env['PGPASSWORD'] = str(passwd)
+         try:

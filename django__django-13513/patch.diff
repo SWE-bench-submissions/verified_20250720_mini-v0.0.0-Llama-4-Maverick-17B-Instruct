@@ -1,0 +1,61 @@
+diff --git a/django/views/debug.py b/django/views/debug.py
+index 7a89f7bd15..eef1de921a 100644
+--- a/django/views/debug.py
++++ b/django/views/debug.py
+@@ -395,21 +395,19 @@ class ExceptionReporter:
+         return lower_bound, pre_context, context_line, post_context
+ 
+     def get_traceback_frames(self):
+-        def explicit_or_implicit_cause(exc_value):
+-            explicit = getattr(exc_value, '__cause__', None)
+-            suppress_context = getattr(exc_value, '__suppress_context__', None)
+-            implicit = getattr(exc_value, '__context__', None)
+-            return explicit or (None if suppress_context else implicit)
++            def explicit_or_implicit_cause(exc_value):
++            explicit = getattr(exc_value, "__cause__", None)
++            return explicit or (None if exc_value.__suppress_context__ else exc_value.__context__)
+ 
+         # Get the exception and all its causes
+         exceptions = []
+         exc_value = self.exc_value
+         while exc_value:
+-            exceptions.append(exc_value)
+-            exc_value = explicit_or_implicit_cause(exc_value)
+-            if exc_value in exceptions:
+-                warnings.warn(
+-                    "Cycle in the exception chain detected: exception '%s' "
++        exceptions.append(exc_value)
++        exc_value = explicit_or_implicit_cause(exc_value)
++        if exc_value in exceptions:
++            warnings.warn(
++                "Cycle in the exception chain detected: exception '%s' "
+                     "encountered again." % exc_value,
+                     ExceptionCycleWarning,
+                 )
+diff --git a/test_debug_view.py b/test_debug_view.py
+new file mode 100644
+index 0000000000..3da7d4a645
+--- /dev/null
++++ b/test_debug_view.py
+@@ -0,0 +1,21 @@
++from django.views import View
++from django.http import HttpResponse
++from django.test import RequestFactory
++import sys
++
++class TestView(View):
++    def get(self, request, *args, **kwargs):
++        try:
++            raise RuntimeError('my error')
++        except Exception as exc:
++            raise ValueError('my new error') from None
++
++factory = RequestFactory()
++request = factory.get('/test')
++view = TestView.as_view()
++try:
++    view(request)
++except Exception as e:
++    exc_info = sys.exc_info()
++    # Simulate debug view behavior
++    print(exc_info)

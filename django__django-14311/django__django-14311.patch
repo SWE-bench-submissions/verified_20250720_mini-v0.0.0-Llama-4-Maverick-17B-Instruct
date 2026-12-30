@@ -1,0 +1,65 @@
+diff --git a/compare_test.py b/compare_test.py
+new file mode 100644
+index 0000000000..05aa2a2050
+--- /dev/null
++++ b/compare_test.py
+@@ -0,0 +1,5 @@
++from sympy import S
++print(S(0.0) == S.false)
++print(S.false == S(0.0))
++print(S(1.0) == S.true)
++print(S.true == S(1.0))
+diff --git a/sympy/core/numbers.py b/sympy/core/numbers.py
+index 79f6a7d165..fad4a2bd5e 100644
+--- a/sympy/core/numbers.py
++++ b/sympy/core/numbers.py
+@@ -19,6 +19,7 @@
+ from sympy.core.cache import lru_cache
+ from .kind import NumberKind
+ from sympy.multipledispatch import dispatch
++from sympy.logic.boolalg import BooleanAtom
+ import mpmath
+ import mpmath.libmp as mlib
+ from mpmath.libmp import bitcount
+@@ -3274,6 +3275,9 @@ def __ne__(self, other):
+ nan = S.NaN
+ 
+ @dispatch(NaN, Expr) # type:ignore
++@dispatch(Float, BooleanAtom)
++def _eval_is_eq(self, other):
++    return self == 0
+ def _eval_is_eq(a, b): # noqa:F811
+     return False
+ 
+diff --git a/sympy/core/relational.py b/sympy/core/relational.py
+index 0c944bc8e5..b9d36eed44 100644
+--- a/sympy/core/relational.py
++++ b/sympy/core/relational.py
+@@ -1101,6 +1101,13 @@ def _eval_is_eq(lhs, rhs):  # noqa:F811
+ 
+ 
+ @dispatch(Tuple, Tuple) # type: ignore
++@dispatch(BooleanAtom, Number)
++def _eval_is_eq(self, other):
++    return other == 0
++
++@dispatch(Number, BooleanAtom)
++def _eval_is_eq(self, other):
++    return self == 0
+ def _eval_is_eq(lhs, rhs):  # noqa:F811
+     if len(lhs) != len(rhs):
+         return False
+diff --git a/sympy/logic/boolalg.py b/sympy/logic/boolalg.py
+index fbcba1f8d4..99d35c6bac 100644
+--- a/sympy/logic/boolalg.py
++++ b/sympy/logic/boolalg.py
+@@ -348,6 +348,9 @@ def as_set(self):
+ 
+ 
+ class BooleanFalse(BooleanAtom, metaclass=Singleton):
++    @dispatch(BooleanAtom, Float)
++    def _eval_is_eq(self, other):
++            return other == 0
+     """
+     SymPy version of False, a singleton that can be accessed via S.false.
+ 

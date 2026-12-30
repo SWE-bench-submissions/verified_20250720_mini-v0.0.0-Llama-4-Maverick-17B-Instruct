@@ -1,0 +1,35 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 33cc636b22..5036335bec 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -748,7 +748,7 @@ class Query(BaseExpression):
+                     cur_model = source.related_model
+                 else:
+                     cur_model = source.remote_field.model
+-                opts = cur_model._meta
++                opts = cur_model._meta.concrete_model._meta
+                 # Even if we're "just passing through" this model, we must add
+                 # both the current model's pk and the related reference field
+                 # (if it's not a reverse relation) to the things we select.
+diff --git a/tests/proxy_models/tests.py b/tests/proxy_models/tests.py
+index f2f465678b..2de0f125b2 100644
+--- a/tests/proxy_models/tests.py
++++ b/tests/proxy_models/tests.py
+@@ -454,3 +454,17 @@ class ProxyModelAdminTests(TestCase):
+         )
+         delete_str = response.context["deleted_objects"][0]
+         self.assertEqual(delete_str, proxy_str)
++
++from django.test import TestCase
++from .models import ProxyBug, ProxyCustomModel
++
++class ProxyModelSelectRelatedTests(TestCase):
++    def test_select_related_only(self):
++        # Create a ProxyCustomModel instance
++        custom = ProxyCustomModel.objects.create(name='Test Custom')
++        # Create a ProxyBug instance related to the custom instance
++        ProxyBug.objects.create(custom=custom, version='1.0 beta')
++        
++        # Test select_related with only
++        obj = ProxyBug.objects.select_related('custom').only('custom__name').get(version='1.0 beta')
++        self.assertEqual(obj.custom.name, 'Test Custom')

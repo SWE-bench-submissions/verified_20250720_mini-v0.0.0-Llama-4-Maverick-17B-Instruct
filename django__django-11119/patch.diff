@@ -1,0 +1,35 @@
+diff --git a/django/template/engine.py b/django/template/engine.py
+index dfaa67ba12..ff9ce58d59 100644
+--- a/django/template/engine.py
++++ b/django/template/engine.py
+@@ -160,7 +160,7 @@ class Engine:
+         if isinstance(context, Context):
+             return t.render(context)
+         else:
+-            return t.render(Context(context))
++            return t.render(Context(context, autoescape=self.autoescape))
+ 
+     def select_template(self, template_name_list):
+         """
+diff --git a/test_render_to_string.py b/test_render_to_string.py
+new file mode 100644
+index 0000000000..4ee789d38f
+--- /dev/null
++++ b/test_render_to_string.py
+@@ -0,0 +1,9 @@
++from django.template import Engine
++
++def main():
++    engine = Engine(dirs=['.'], autoescape=False)
++    rendered = engine.render_to_string('test_template.html', {'var': '<script>alert("XSS")</script>'})
++    print(rendered)
++
++if __name__ == "__main__":
++    main()
+diff --git a/test_template.html b/test_template.html
+new file mode 100644
+index 0000000000..79eec3987a
+--- /dev/null
++++ b/test_template.html
+@@ -0,0 +1 @@
++{{ var }}

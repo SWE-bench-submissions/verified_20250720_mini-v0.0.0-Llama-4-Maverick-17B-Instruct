@@ -1,0 +1,75 @@
+diff --git a/django/core/validators.py b/django/core/validators.py
+index a385819510..fa6bc51d3e 100644
+--- a/django/core/validators.py
++++ b/django/core/validators.py
+@@ -41,6 +41,8 @@ class RegexValidator:
+         self.regex = _lazy_re_compile(self.regex, self.flags)
+ 
+     def __call__(self, value):
++        if "\n" in value or "\r" in value or "\t" in value:
++            raise ValidationError(self.message, code=self.code, params={"value": value})
+         """
+         Validate that the input contains (or does *not* contain, if
+         inverse_match is True) a match for the regular expression.
+@@ -99,6 +101,8 @@ class URLValidator(RegexValidator):
+             self.schemes = schemes
+ 
+     def __call__(self, value):
++        if "\n" in value or "\r" in value or "\t" in value:
++            raise ValidationError(self.message, code=self.code, params={"value": value})
+         if not isinstance(value, str):
+             raise ValidationError(self.message, code=self.code, params={'value': value})
+         # Check if the scheme is valid.
+@@ -207,6 +211,9 @@ class EmailValidator:
+             self.domain_allowlist = allowlist
+ 
+     def __call__(self, value):
++        if "\n" in value or "\r" in value or "\t" in value:
++            raise ValidationError(self.message, code=self.code, params={"value": value})
++            raise ValidationError(self.message, code=self.code, params={"value": value})
+         if not value or '@' not in value:
+             raise ValidationError(self.message, code=self.code, params={'value': value})
+ 
+@@ -336,6 +343,9 @@ class BaseValidator:
+             self.message = message
+ 
+     def __call__(self, value):
++        if "\n" in value or "\r" in value or "\t" in value:
++            raise ValidationError(self.message, code=self.code, params={"value": value})
++            raise ValidationError(self.message, code=self.code, params={"value": value})
+         cleaned = self.clean(value)
+         limit_value = self.limit_value() if callable(self.limit_value) else self.limit_value
+         params = {'limit_value': limit_value, 'show_value': cleaned, 'value': value}
+@@ -436,6 +446,8 @@ class DecimalValidator:
+         self.decimal_places = decimal_places
+ 
+     def __call__(self, value):
++        if "\n" in value or "\r" in value or "\t" in value:
++            raise ValidationError(self.message, code=self.code, params={"value": value})
+         digit_tuple, exponent = value.as_tuple()[1:]
+         if exponent in {'F', 'n', 'N'}:
+             raise ValidationError(self.messages['invalid'], code='invalid', params={'value': value})
+@@ -502,6 +514,8 @@ class FileExtensionValidator:
+             self.code = code
+ 
+     def __call__(self, value):
++        if "\n" in value or "\r" in value or "\t" in value:
++            raise ValidationError(self.message, code=self.code, params={"value": value})
+         extension = Path(value.name).suffix[1:].lower()
+         if self.allowed_extensions is not None and extension not in self.allowed_extensions:
+             raise ValidationError(
+@@ -550,6 +564,8 @@ class ProhibitNullCharactersValidator:
+             self.code = code
+ 
+     def __call__(self, value):
++        if "\n" in value or "\r" in value or "\t" in value:
++            raise ValidationError(self.message, code=self.code, params={"value": value})
+         if '\x00' in str(value):
+             raise ValidationError(self.message, code=self.code, params={'value': value})
+ 
+@@ -559,3 +575,5 @@ class ProhibitNullCharactersValidator:
+             self.message == other.message and
+             self.code == other.code
+         )
++        if '\n' in value or '\r' in value or '\t' in value:
++            raise ValidationError(self.message, code=self.code, params={'value': value})

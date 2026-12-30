@@ -1,0 +1,46 @@
+diff --git a/astropy/units/quantity.py b/astropy/units/quantity.py
+index b98abfafb0..4db34aa3a6 100644
+--- a/astropy/units/quantity.py
++++ b/astropy/units/quantity.py
+@@ -667,6 +667,8 @@ class Quantity(np.ndarray):
+         arrays = []
+         for input_, converter in zip(inputs, converters):
+             input_ = getattr(input_, "value", input_)
++            if converter is None:
++                return NotImplemented
+             arrays.append(converter(input_) if converter else input_)
+ 
+         # Call our superclass's __array_ufunc__
+diff --git a/test_quantity_array_ufunc.py b/test_quantity_array_ufunc.py
+new file mode 100644
+index 0000000000..0300957691
+--- /dev/null
++++ b/test_quantity_array_ufunc.py
+@@ -0,0 +1,27 @@
++import astropy.units as u
++import numpy as np
++
++class DuckArray(np.lib.mixins.NDArrayOperatorsMixin):
++    def __init__(self, ndarray):
++        self.ndarray = ndarray
++
++    @property
++    def unit(self):
++        return self.ndarray.unit
++
++    def __array_ufunc__(self, function, method, *inputs, **kwargs):
++        inputs = [inp.ndarray if isinstance(inp, DuckArray) else inp for inp in inputs]
++        for inp in inputs:
++            if isinstance(inp, np.ndarray):
++                result = inp.__array_ufunc__(function, method, *inputs, **kwargs)
++                if result is not NotImplemented:
++                    return DuckArray(result)
++        return NotImplemented
++
++# Test the fix
++try:
++    (1 * u.m) + DuckArray(1 * u.mm)
++except ValueError as e:
++    print(f"Error: {e}")
++else:
++    print("No error raised")

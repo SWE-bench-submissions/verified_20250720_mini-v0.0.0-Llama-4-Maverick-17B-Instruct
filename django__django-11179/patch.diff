@@ -1,0 +1,71 @@
+diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py
+index 92fe4affb9..3d682fcbdd 100644
+--- a/django/db/models/deletion.py
++++ b/django/db/models/deletion.py
+@@ -275,9 +275,15 @@ class Collector:
+         if len(self.data) == 1 and len(instances) == 1:
+             instance = list(instances)[0]
+             if self.can_fast_delete(instance):
+-                with transaction.mark_for_rollback_on_error():
+-                    count = sql.DeleteQuery(model).delete_batch([instance.pk], self.using)
+-                return count, {model._meta.label: count}
++                    with transaction.mark_for_rollback_on_error():
++                        count = sql.DeleteQuery(model).delete_batch([instance.pk], self.using)
++                    instance.pk = None
++                    with transaction.mark_for_rollback_on_error():
++                        count = sql.DeleteQuery(model).delete_batch([instance.pk], self.using)
++                    instance.pk = None
++                    with transaction.mark_for_rollback_on_error():
++                        count = sql.DeleteQuery(model).delete_batch([instance.pk], self.using)
++                    instance.pk = None
+ 
+         with transaction.atomic(using=self.using, savepoint=False):
+             # send pre_delete signals
+diff --git a/tests/i18n/sampleproject/test_deletion.py b/tests/i18n/sampleproject/test_deletion.py
+new file mode 100644
+index 0000000000..014d561bad
+--- /dev/null
++++ b/tests/i18n/sampleproject/test_deletion.py
+@@ -0,0 +1,22 @@
++import django
++from django.apps import apps
++from django.test import TestCase
++from django.conf import settings
++from django.core.management import call_command
++
++class DeletionTest(TestCase):
++    def test_deletion(self):
++        if not apps.is_installed('auth'):
++            return
++        Permission = apps.get_model('auth', 'Permission')
++        permission = Permission.objects.create(codename='test_codename', name='Test Permission', content_type_id=1)
++        self.assertIsNotNone(permission.pk)
++        permission.delete()
++        self.assertIsNone(permission.pk)
++
++if __name__ == '__main__':
++    settings.configure(INSTALLED_APPS=['django.contrib.auth', 'django.contrib.contenttypes'], SECRET_KEY='test_secret_key', DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}})
++    django.setup()
++    call_command('migrate')
++    import unittest
++    unittest.main(argv=[''], verbosity=2, exit=False)
+diff --git a/tests/test_deletion.py b/tests/test_deletion.py
+new file mode 100644
+index 0000000000..fbfe93d691
+--- /dev/null
++++ b/tests/test_deletion.py
+@@ -0,0 +1,14 @@
++from django.apps import apps
++from django.test import TestCase
++
++class DeletionTest(TestCase):
++    def test_deletion(self):
++        Person = apps.get_model('custom_pk', 'Employee')
++        person = Person.objects.create(name='John')
++        self.assertIsNotNone(person.pk)
++        person.delete()
++        self.assertIsNone(person.pk)
++
++if __name__ == '__main__':
++    import unittest
++    unittest.main()

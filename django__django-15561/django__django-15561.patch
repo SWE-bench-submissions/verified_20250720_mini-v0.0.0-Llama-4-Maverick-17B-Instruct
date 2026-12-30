@@ -1,0 +1,55 @@
+diff --git a/patch_file.patch b/patch_file.patch
+new file mode 100644
+index 0000000000..eb399871bb
+--- /dev/null
++++ b/patch_file.patch
+@@ -0,0 +1,20 @@
++--- lib/matplotlib/offsetbox.py
+++++ lib/matplotlib/offsetbox.py
++@@ -157,10 +157,16 @@
++     elif align in ["left", "top"]:
++         descent = 0.
++         offsets = [0 for h, d in hd_list]
+++    elif align == "top":
+++        descent = 0.
+++        offsets = [0 for h, d in hd_list]
+++    elif align == "bottom":
+++        descent = height
+++        offsets = [height - (h - d) for h, d in hd_list]
++     elif align == "center":
++         descent = height / 2
++         offsets = [height / 2 - (h - d) / 2 - d for h, d in hd_list]
++-    elif align == "right":
+++    else:
++         raise ValueError(f"Unknown alignment: {align!r}")
++ 
++     return height, descent, offsets
+diff --git a/test_script.py b/test_script.py
+new file mode 100644
+index 0000000000..b97771f5b4
+--- /dev/null
++++ b/test_script.py
+@@ -0,0 +1,23 @@
++import matplotlib.pyplot as plt
++from matplotlib.offsetbox import DrawingArea, HPacker, VPacker, AnchoredOffsetbox, TextArea
++from matplotlib.patches import Rectangle
++
++da1 = DrawingArea(10, 20)
++rect1 = Rectangle((0, 0), 10, 20)
++da1.add_artist(rect1)
++
++da2 = DrawingArea(10, 30)
++rect2 = Rectangle((0, 0), 10, 30)
++da2.add_artist(rect2)
++
++align = "bottom"
++
++pack = HPacker(children=[da1, da2], pad=10, sep=10, align=align)
++title = TextArea(f"align='{align}'")
++pack = VPacker(children=[title, pack], sep=10, pad=10, align="center")
++
++box = AnchoredOffsetbox(child=pack, loc="center")
++
++_, ax = plt.subplots()
++ax.add_artist(box)
++plt.show()

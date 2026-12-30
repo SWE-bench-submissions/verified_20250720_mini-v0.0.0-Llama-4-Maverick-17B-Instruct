@@ -1,0 +1,54 @@
+diff --git a/django/db/models/fields/__init__.py b/django/db/models/fields/__init__.py
+index ee45bb941e..58632610e9 100644
+--- a/django/db/models/fields/__init__.py
++++ b/django/db/models/fields/__init__.py
+@@ -763,7 +763,8 @@ class Field(RegisterLookupMixin):
+             if not getattr(cls, self.attname, None):
+                 setattr(cls, self.attname, self.descriptor_class(self))
+         if self.choices is not None:
+-            setattr(cls, 'get_%s_display' % self.name,
++            if not hasattr(cls, 'get_%s_display' % self.name):
++                        setattr(cls, 'get_%s_display' % self.name,
+                     partialmethod(cls._get_FIELD_display, field=self))
+ 
+     def get_filter_kwargs_for_object(self, obj):
+diff --git a/test_get_FOO_display.py b/test_get_FOO_display.py
+new file mode 100644
+index 0000000000..7cf8aa5de5
+--- /dev/null
++++ b/test_get_FOO_display.py
+@@ -0,0 +1,21 @@
++import django
++from django.conf import settings
++from django.test import TestCase
++
++if not settings.configured:
++    settings.configure(
++        INSTALLED_APPS=['tests'],
++        DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}},
++    )
++django.setup()
++
++from tests.models import FooBar
++
++class GetFOODisplayTest(TestCase):
++    def test_get_FOO_display_override(self):
++        f = FooBar(foo_bar=1)
++        self.assertEqual(f.get_foo_bar_display(), "something")
++
++if __name__ == '__main__':
++    import unittest
++    unittest.main()
+diff --git a/tests/models/__init__.py b/tests/models/__init__.py
+new file mode 100644
+index 0000000000..c561bf1348
+--- /dev/null
++++ b/tests/models/__init__.py
+@@ -0,0 +1,7 @@
++from django.db import models
++
++class FooBar(models.Model):
++    foo_bar = models.CharField(max_length=10, choices=[(1, 'foo'), (2, 'bar')])
++
++    def get_foo_bar_display(self):
++        return "something"

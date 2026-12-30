@@ -1,0 +1,35 @@
+diff --git a/django/template/defaultfilters.py b/django/template/defaultfilters.py
+index 7a5b28d159..4a0e3b0d97 100644
+--- a/django/template/defaultfilters.py
++++ b/django/template/defaultfilters.py
+@@ -155,7 +155,7 @@ def floatformat(text, arg=-1):
+         d = Decimal(input_val)
+     except InvalidOperation:
+         try:
+-            d = Decimal(str(float(text)))
++            d = text
+         except (ValueError, InvalidOperation, TypeError):
+             return ""
+     try:
+diff --git a/test_floatformat.py b/test_floatformat.py
+new file mode 100644
+index 0000000000..e0ebd0fa32
+--- /dev/null
++++ b/test_floatformat.py
+@@ -0,0 +1,16 @@
++from decimal import Decimal
++import django
++from django.template import Template, Context
++from django.conf import settings
++
++TEMPLATES = [
++    {
++        'BACKEND': 'django.template.backends.django.DjangoTemplates',
++    },
++]
++settings.configure(TEMPLATES=TEMPLATES)
++django.setup()
++
++t = Template('{{ value|floatformat:20 }}')
++c = Context({'value': Decimal('42.12345678901234567890')})
++print(t.render(c))

@@ -1,0 +1,42 @@
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 387deca527..a15f809553 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -563,7 +563,14 @@ class QuerySet:
+                     case_statement = Cast(case_statement, output_field=field)
+                 update_kwargs[field.attname] = case_statement
+             updates.append(([obj.pk for obj in batch_objs], update_kwargs))
+-        with transaction.atomic(using=self.db, savepoint=False):
++            with transaction.atomic(using=self.db, savepoint=False):
++                rows_updated = 0
++
++                for pks, update_kwargs in updates:
++                rows_updated += self.filter(pk__in=pks).update(**update_kwargs)
++                return rows_updated
++
++        
+             for pks, update_kwargs in updates:
+                 self.filter(pk__in=pks).update(**update_kwargs)
+     bulk_update.alters_data = True
+diff --git a/test_bulk_update.py b/test_bulk_update.py
+new file mode 100644
+index 0000000000..e7c9f47008
+--- /dev/null
++++ b/test_bulk_update.py
+@@ -0,0 +1,16 @@
++from django.db import models
++
++class MyModel(models.Model):
++    name = models.CharField(max_length=100)
++
++# Create some objects
++obj1 = MyModel.objects.create(name='obj1')
++obj2 = MyModel.objects.create(name='obj2')
++
++# Modify the objects
++obj1.name = 'new_name1'
++obj2.name = 'new_name2'
++
++# Bulk update
++rows_updated = MyModel.objects.bulk_update([obj1, obj2], ['name'])
++print(rows_updated)

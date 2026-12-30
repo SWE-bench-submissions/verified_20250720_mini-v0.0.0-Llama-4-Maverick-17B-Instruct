@@ -1,0 +1,28 @@
+diff --git a/django/utils/autoreload.py b/django/utils/autoreload.py
+index b6af5f5491..b673416875 100644
+--- a/django/utils/autoreload.py
++++ b/django/utils/autoreload.py
+@@ -223,9 +223,8 @@ def get_child_arguments():
+     # __spec__ is set when the server was started with the `-m` option,
+     # see https://docs.python.org/3/reference/import.html#main-spec
+     # __spec__ may not exist, e.g. when running in a Conda env.
+-    if getattr(__main__, '__spec__', None) is not None and __main__.__spec__.parent:
+-        args += ['-m', __main__.__spec__.parent]
+-        args += sys.argv[1:]
++    if getattr(__main__, '__spec__', None) is not None and __main__.__spec__.name:
++        args += ['-m', __main__.__spec__.name]
+     elif not py_script.exists():
+         # sys.argv[0] may not exist for several reasons on Windows.
+         # It may exist with a .exe extension or have a -script.py suffix.
+diff --git a/test_autoreload.py b/test_autoreload.py
+new file mode 100644
+index 0000000000..6a208ede34
+--- /dev/null
++++ b/test_autoreload.py
+@@ -0,0 +1,6 @@
++import django.utils.autoreload
++import sys
++import types
++sys.modules['__main__'].__spec__ = types.SimpleNamespace(name='custom_module')
++sys.argv = ['python', '-m', 'custom_module', 'runserver']
++print(django.utils.autoreload.get_child_arguments())

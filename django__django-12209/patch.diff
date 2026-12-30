@@ -1,0 +1,62 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index e3b14a41a0..970b0262aa 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -848,7 +848,7 @@ class Model(metaclass=ModelBase):
+             raise ValueError("Cannot force an update in save() with no primary key.")
+         updated = False
+         # Skip an UPDATE when adding an instance and primary key has a default.
+-        if (
++        if (not self.pk and 
+             not force_insert and
+             self._state.adding and
+             self._meta.pk.default and
+diff --git a/django/db/models/test.db b/django/db/models/test.db
+new file mode 100644
+index 0000000000..22a8e410ca
+Binary files /dev/null and b/django/db/models/test.db differ
+diff --git a/django/db/models/test_script.py b/django/db/models/test_script.py
+new file mode 100644
+index 0000000000..ade7759582
+--- /dev/null
++++ b/django/db/models/test_script.py
+@@ -0,0 +1,21 @@
++import os
++import django
++from django.db import models, connection
++from uuid import uuid4
++
++os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'test_settings')
++django.setup()
++
++class Sample(models.Model):
++    id = models.UUIDField(primary_key=True, default=uuid4)
++    name = models.CharField(blank=True, max_length=100)
++
++with connection.schema_editor() as schema_editor:
++    schema_editor.create_model(Sample)
++
++s0 = Sample.objects.create()
++s1 = Sample(pk=s0.pk, name='Test 1')
++try:
++    s1.save()
++except Exception as e:
++    print(f"An error occurred: {e}")
+diff --git a/django/db/models/test_settings.py b/django/db/models/test_settings.py
+new file mode 100644
+index 0000000000..f858bc00dc
+--- /dev/null
++++ b/django/db/models/test_settings.py
+@@ -0,0 +1,12 @@
++import os
++SECRET_KEY = 'fake-key'
++INSTALLED_APPS = [
++    'django.contrib.contenttypes',
++    '__main__',
++]
++DATABASES = {
++    'default': {
++        'ENGINE': 'django.db.backends.sqlite3',
++        'NAME': 'test.db',
++    }
++}

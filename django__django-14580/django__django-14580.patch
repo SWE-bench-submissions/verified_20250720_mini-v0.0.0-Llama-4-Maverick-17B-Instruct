@@ -1,0 +1,44 @@
+diff --git a/requests/models.py b/requests/models.py
+index 99260453..5009dcf7 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -386,6 +386,7 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+         self.body = body
+ 
+     def prepare_content_length(self, body):
++        if self.method.upper() == "GET": return
+         self.headers['Content-Length'] = '0'
+         if hasattr(body, 'seek') and hasattr(body, 'tell'):
+             body.seek(0, 2)
+diff --git a/test_fix.py b/test_fix.py
+new file mode 100644
+index 00000000..50effced
+--- /dev/null
++++ b/test_fix.py
+@@ -0,0 +1,13 @@
++with open('./requests/models.py', 'r') as file:
++    content = file.readlines()
++
++found = False
++for i, line in enumerate(content):
++    if line.strip().startswith('def prepare_content_length'):
++        found = True
++        content.insert(i + 1, '    if self.method.upper() == "GET": return\n')
++        break
++
++if found:
++    with open('./requests/models.py', 'w') as file:
++        file.writelines(content)
+diff --git a/test_requests_get.py b/test_requests_get.py
+new file mode 100644
+index 00000000..02ca2328
+--- /dev/null
++++ b/test_requests_get.py
+@@ -0,0 +1,7 @@
++import requests
++
++try:
++    r = requests.get('https://example.com')
++    print(r.request.headers)
++except Exception as e:
++    print(e)

@@ -1,0 +1,83 @@
+diff --git a/reproduce_issue.py b/reproduce_issue.py
+new file mode 100644
+index 0000000000..0ad46fd4ec
+--- /dev/null
++++ b/reproduce_issue.py
+@@ -0,0 +1,6 @@
++from sympy import Product, symbols, simplify
++
++n, k = symbols('n k')
++p = Product(n + 1 / 2**k, [k, 0, n-1]).doit()
++print(simplify(p))
++print(p.subs(n, 2))
+diff --git a/sympy/concrete/products.py b/sympy/concrete/products.py
+index 66aafde2d6..3f9766e4ae 100644
+--- a/sympy/concrete/products.py
++++ b/sympy/concrete/products.py
+@@ -274,6 +274,13 @@ def _eval_product(self, term, limits):
+ 
+             return poly.LC()**(n - a + 1) * A * B
+ 
++    args = term.args
++    if len(args) == 2 and args[0].is_Number and args[1].is_Pow:
++        base, exp = args[1].as_base_exp()
++        if base.is_Symbol and exp.is_symbol and not exp.has(k):
++            return self._eval_product_qpochhammer(args[0], base, limits)
++
++
+         elif term.is_Add:
+             p, q = term.as_numer_denom()
+             q = self._eval_product(q, (k, a, n))
+@@ -286,18 +293,27 @@ def _eval_product(self, term, limits):
+                 p = sum([self._eval_product(i, (k, a, n)) for i in p.as_coeff_Add()])
+             else:
+                 p = self._eval_product(p, (k, a, n))
+-            return p / q
+-
+-        elif term.is_Mul:
+-            exclude, include = [], []
++    elif term.is_Mul:
++        exclude, include = [], []
++        for t in term.args:
++            p = self._eval_product(t, (k, a, n))
++            if p is not None:
++                exclude.append(p)
++            else:
++                include.append(t)
++        if not exclude:
++            return None
++        else:
++            arg = term._new_rawargs(*include)
++            A = Mul(*exclude)
++            B = self.func(arg, (k, a, n)).doit()
++            return A * B
+ 
+-            for t in term.args:
+-                p = self._eval_product(t, (k, a, n))
++            return p / q
+ 
+-                if p is not None:
+-                    exclude.append(p)
+-                else:
+-                    include.append(t)
++exclude.append(p)
++else:
++include.append(t)
+ 
+             if not exclude:
+                 return None
+@@ -515,3 +531,14 @@ def product(*args, **kwargs):
+         return prod.doit(deep=False)
+     else:
+         return prod
++
++def _eval_product_qpochhammer(self, p, q, limits):
++    from sympy.functions.special.qfunctions import qp
++    k, a, n = limits
++    return qp(-q, p, n - a + 1).rewrite('factorial')
++
++def _eval_product_qpochhammer(self, p, q, limits):
++    from sympy.functions.special.qfunctions import qp
++    k, a, n = limits
++    return qp(q, p, n - a + 1)
++

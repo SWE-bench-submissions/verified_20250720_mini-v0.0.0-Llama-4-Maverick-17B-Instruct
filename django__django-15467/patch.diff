@@ -1,0 +1,39 @@
+diff --git a/django/contrib/admin/options.py b/django/contrib/admin/options.py
+index 64be087bf1..0826aaa2a3 100644
+--- a/django/contrib/admin/options.py
++++ b/django/contrib/admin/options.py
+@@ -269,7 +269,7 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
+                         "class": get_ul_class(self.radio_fields[db_field.name]),
+                     }
+                 )
+-                kwargs["empty_label"] = _("None") if db_field.blank else None
++        kwargs["empty_label"] = (kwargs.get("empty_label") or _("None")) if db_field.blank else None
+ 
+         if "queryset" not in kwargs:
+             queryset = self.get_field_queryset(db, db_field, request)
+diff --git a/test_model_admin.py b/test_model_admin.py
+new file mode 100644
+index 0000000000..9e97f3a2bc
+--- /dev/null
++++ b/test_model_admin.py
+@@ -0,0 +1,20 @@
++from django.contrib.admin import ModelAdmin
++from unittest.mock import MagicMock
++
++class MyModelAdmin(ModelAdmin):
++    radio_fields = {'myfield': 'horizontal'}
++
++    def formfield_for_foreignkey(self, db_field, request, **kwargs):
++        if db_field.name == 'myfield':
++            kwargs['empty_label'] = "Custom Empty Label"
++        return super().formfield_for_foreignkey(db_field, request, **kwargs)
++
++db_field = MagicMock()
++db_field.name = 'myfield'
++db_field.blank = True
++request = None
++kwargs = {}
++model = MagicMock(); model._meta = MagicMock(); ma = MyModelAdmin(model, MagicMock())
++ma.formfield_for_foreignkey(db_field, request, **kwargs)
++print(kwargs.get('empty_label'))
++print("Test passed")

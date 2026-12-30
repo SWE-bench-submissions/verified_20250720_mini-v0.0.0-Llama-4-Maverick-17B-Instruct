@@ -1,0 +1,27 @@
+diff --git a/django/forms/models.py b/django/forms/models.py
+index 5dcf923c12..256219aadb 100644
+--- a/django/forms/models.py
++++ b/django/forms/models.py
+@@ -1166,6 +1166,8 @@ class ModelChoiceIteratorValue:
+     def __str__(self):
+         return str(self.value)
+ 
++        def __hash__(self):
++            return hash(self.value)
+     def __eq__(self, other):
+         if isinstance(other, ModelChoiceIteratorValue):
+             other = other.value
+diff --git a/tests/model_forms/test_modelchoicefield.py b/tests/model_forms/test_modelchoicefield.py
+index 2a0c05d803..6c4a58c8cb 100644
+--- a/tests/model_forms/test_modelchoicefield.py
++++ b/tests/model_forms/test_modelchoicefield.py
+@@ -373,3 +373,9 @@ class ModelChoiceFieldTests(TestCase):
+         )
+         with self.assertNumQueries(2):
+             template.render(Context({'form': CategoriesForm()}))
++
++def test_modelchoiceiteratorvalue_hashable(self):
++    from django.forms.models import ModelChoiceIteratorValue
++    value = ModelChoiceIteratorValue(1, None)
++    self.assertIsInstance(value, collections.abc.Hashable)
++    self.assertEqual(hash(value), hash(1))

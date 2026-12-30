@@ -1,0 +1,35 @@
+diff --git a/django/forms/fields.py b/django/forms/fields.py
+index 03cd8af8d7..36ec634929 100644
+--- a/django/forms/fields.py
++++ b/django/forms/fields.py
+@@ -199,6 +199,7 @@ class Field:
+         result = copy.copy(self)
+         memo[id(self)] = result
+         result.widget = copy.deepcopy(self.widget, memo)
++        result.error_messages = self.error_messages.copy()
+         result.validators = self.validators[:]
+         return result
+ 
+diff --git a/test_deepcopy_error_messages.py b/test_deepcopy_error_messages.py
+new file mode 100644
+index 0000000000..193e1837c3
+--- /dev/null
++++ b/test_deepcopy_error_messages.py
+@@ -0,0 +1,17 @@
++import copy
++import django
++from django.conf import settings
++settings.configure()
++django.setup()
++from django import forms
++
++class MyForm(forms.Form):
++    my_field = forms.CharField(error_messages={'required': 'Initial error message'})
++
++form1 = MyForm()
++form2 = copy.deepcopy(form1)
++
++form1.fields['my_field'].error_messages['required'] = 'Modified error message'
++
++print("Form1 error message:", form1.fields['my_field'].error_messages['required'])
++print("Form2 error message:", form2.fields['my_field'].error_messages['required'])

@@ -1,0 +1,40 @@
+diff --git a/django/db/backends/postgresql/introspection.py b/django/db/backends/postgresql/introspection.py
+index 4e35cb9e97..7ce6c70413 100644
+--- a/django/db/backends/postgresql/introspection.py
++++ b/django/db/backends/postgresql/introspection.py
+@@ -163,7 +163,7 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
+                 (SELECT fkc.relname || '.' || fka.attname
+                 FROM pg_attribute AS fka
+                 JOIN pg_class AS fkc ON fka.attrelid = fkc.oid
+-                WHERE fka.attrelid = c.confrelid AND fka.attnum = c.confkey[1]),
++                WHERE fka.attrelid = c.confrelid AND fka.attnum = ANY(c.confkey)),
+                 cl.reloptions
+             FROM pg_constraint AS c
+             JOIN pg_class AS cl ON c.conrelid = cl.oid
+diff --git a/test_inspectdb.py b/test_inspectdb.py
+new file mode 100644
+index 0000000000..741b54e358
+--- /dev/null
++++ b/test_inspectdb.py
+@@ -0,0 +1,21 @@
++import os
++from django.conf import settings
++if not settings.configured:
++    settings.configure(DATABASES={"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}})
++
++from django.core.management.commands.inspectdb import Command
++from django.db import connections
++
++def test_inspectdb():
++    command = Command()
++    connection = connections['default']
++    with connection.cursor() as cursor:
++        cursor.execute("""CREATE TABLE foo (id INTEGER PRIMARY KEY, other_id INT UNIQUE)""")
++        cursor.execute("""CREATE TABLE bar (id INTEGER PRIMARY KEY, other_id INT, CONSTRAINT myconst FOREIGN KEY(other_id) REFERENCES foo(other_id))""")
++        connection.commit()
++        table_name = 'bar'
++        relations = connection.introspection.get_relations(cursor, table_name)
++        constraints = connection.introspection.get_constraints(cursor, table_name)
++        print(constraints)
++
++test_inspectdb()

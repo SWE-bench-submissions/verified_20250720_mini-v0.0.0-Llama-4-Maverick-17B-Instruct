@@ -1,0 +1,57 @@
+diff --git a/django/forms/boundfield.py b/django/forms/boundfield.py
+index 88adadb37d..284992838d 100644
+--- a/django/forms/boundfield.py
++++ b/django/forms/boundfield.py
+@@ -272,3 +272,18 @@ class BoundWidget:
+     @property
+     def choice_label(self):
+         return self.data['label']
++
++    def _did_change(self):
++        data_value = self.data
++        initial_value = self.initial
++        if self.field.show_hidden_initial:
++            initial_prefixed_name = self.form.add_initial_prefix(self.name)
++            hidden_widget = self.field.hidden_widget()
++            try:
++                initial_value = self.field.to_python(
++                    self.form._widget_data_value(hidden_widget, initial_prefixed_name)
++                )
++            except ValidationError:
++                # Always assume data has changed if validation fails.
++                return True
++        return self.field.has_changed(initial_value, data_value)
+diff --git a/django/forms/forms.py b/django/forms/forms.py
+index d14037bfe9..0df9670b74 100644
+--- a/django/forms/forms.py
++++ b/django/forms/forms.py
+@@ -391,7 +391,7 @@ class BaseForm:
+             if field.disabled:
+                 value = self.get_initial_for_field(field, name)
+             else:
+-                value = self._field_data_value(field, self.add_prefix(name))
++                value = self[name].data
+             try:
+                 if isinstance(field, FileField):
+                     initial = self.get_initial_for_field(field, name)
+@@ -434,18 +434,10 @@ class BaseForm:
+         """Return True if data differs from initial."""
+         return bool(self.changed_data)
+ 
++    @cached_property
+     @cached_property
+     def changed_data(self):
+-        data = []
+-        for name, field in self.fields.items():
+-            data_value = self._field_data_value(field, self.add_prefix(name))
+-            if not field.show_hidden_initial:
+-                # Use the BoundField's initial as this is the value passed to
+-                # the widget.
+-                initial_value = self[name].initial
+-            else:
+-                initial_prefixed_name = self.add_initial_prefix(name)
+-                hidden_widget = field.hidden_widget()
++        return [name for name, bf in self._bound_items() if bf._did_change()]
+                 try:
+                     initial_value = field.to_python(
+                         self._widget_data_value(hidden_widget, initial_prefixed_name)

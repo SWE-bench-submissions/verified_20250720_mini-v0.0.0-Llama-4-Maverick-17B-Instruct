@@ -1,0 +1,34 @@
+diff --git a/django/db/models/options.py b/django/db/models/options.py
+index 1f11e26d87..e6dc09122e 100644
+--- a/django/db/models/options.py
++++ b/django/db/models/options.py
+@@ -193,7 +193,7 @@ class Options:
+                 self.verbose_name_plural = format_lazy('{}s', self.verbose_name)
+ 
+             # order_with_respect_and ordering are mutually exclusive.
+-            self._ordering_clash = bool(self.ordering and self.order_with_respect_to)
++            self._ordering_clash = bool(self.ordering and self.order_with_respect_to) and not any(isinstance(item, BaseExpression) for item in self.ordering)
+ 
+             # Any leftover attributes must be invalid.
+             if meta_attrs != {}:
+diff --git a/test_ordering.py b/test_ordering.py
+new file mode 100644
+index 0000000000..b6f594417c
+--- /dev/null
++++ b/test_ordering.py
+@@ -0,0 +1,15 @@
++from django.db import models
++from django.db.models.expressions import F
++
++class MyModel(models.Model):
++    name = models.CharField(max_length=255)
++
++    class Meta:
++        ordering = F('name')
++
++try:
++    MyModel._meta.ordering
++    print("Ordering is valid")
++except Exception as e:
++    print("Error:", str(e))
++

@@ -1,0 +1,41 @@
+diff --git a/django/db/models/fields/__init__.py b/django/db/models/fields/__init__.py
+index 88c9ca9f28..c5f9af220a 100644
+--- a/django/db/models/fields/__init__.py
++++ b/django/db/models/fields/__init__.py
+@@ -542,6 +542,9 @@ class Field(RegisterLookupMixin):
+         return NotImplemented
+ 
+     def __hash__(self):
++        name, path, args, kwargs = self.deconstruct()
++        return hash((name, path, tuple(args), frozenset(kwargs.items())))
++        return hash(self.deconstruct())
+         return hash((
+             self.creation_counter,
+             self.model._meta.app_label if hasattr(self, 'model') else None,
+diff --git a/test_field_hash.py b/test_field_hash.py
+new file mode 100644
+index 0000000000..bb6ccd5023
+--- /dev/null
++++ b/test_field_hash.py
+@@ -0,0 +1,13 @@
++import os
++import django
++from django.db import models
++
++os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'test_settings')
++django.setup()
++
++f = models.CharField(max_length=200)
++d = {f: 1}
++f2 = models.CharField(max_length=200)
++assert f in d
++assert f2 not in d
++print("Assertions passed: f is in d and f2 is not in d")
+diff --git a/test_settings.py b/test_settings.py
+new file mode 100644
+index 0000000000..e4f4d001f3
+--- /dev/null
++++ b/test_settings.py
+@@ -0,0 +1,2 @@
++INSTALLED_APPS = []
++SECRET_KEY = 'not_a_secret'

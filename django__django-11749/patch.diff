@@ -1,0 +1,92 @@
+diff --git a/django/core/management/__init__.py b/django/core/management/__init__.py
+index 5f2e64761e..8d722d92d1 100644
+--- a/django/core/management/__init__.py
++++ b/django/core/management/__init__.py
+@@ -3,6 +3,12 @@ import os
+ import pkgutil
+ import sys
+ from argparse import _SubParsersAction
++def is_mutually_exclusive_group_required(parser, opt):
++        for group in parser._mutually_exclusive_groups:
++            if opt in group._group_actions and group.required:
++                return True
++        return False
++
+ from collections import defaultdict
+ from difflib import get_close_matches
+ from importlib import import_module
+@@ -73,6 +79,7 @@ def get_commands():
+     return commands
+ 
+ 
++
+ def call_command(command_name, *args, **options):
+     """
+     Call the given command, with the given options and args/kwargs.
+@@ -118,6 +125,7 @@ def call_command(command_name, *args, **options):
+         for s_opt in parser._actions if s_opt.option_strings
+     }
+     arg_options = {opt_mapping.get(key, key): value for key, value in options.items()}
++
+     parse_args = [str(a) for a in args]
+ 
+     def get_actions(parser):
+@@ -134,7 +142,7 @@ def call_command(command_name, *args, **options):
+     # to parse_args().
+     parse_args += [
+         '{}={}'.format(min(opt.option_strings), arg_options[opt.dest])
+-        for opt in parser_actions if opt.required and opt.dest in options
++            for opt in parser_actions if (opt.required or is_mutually_exclusive_group_required(parser, opt)) and opt.dest in arg_options
+     ]
+     defaults = parser.parse_args(args=parse_args)
+     defaults = dict(defaults._get_kwargs(), **arg_options)
+diff --git a/django/core/management/commands/test_command.py b/django/core/management/commands/test_command.py
+new file mode 100644
+index 0000000000..8045df3de2
+--- /dev/null
++++ b/django/core/management/commands/test_command.py
+@@ -0,0 +1,14 @@
++from django.core.management.base import BaseCommand, CommandParser
++
++class Command(BaseCommand):
++    def add_arguments(self, parser):
++        group = parser.add_mutually_exclusive_group(required=True)
++        group.add_argument('--foo', action='store_true')
++        group.add_argument('--bar', action='store_true')
++
++    def handle(self, *args, **options):
++        if options['foo']:
++            self.stdout.write('Foo!')
++        elif options['bar']:
++            self.stdout.write('Bar!')
++
+diff --git a/test_call_command.py b/test_call_command.py
+new file mode 100644
+index 0000000000..00ed9e4c79
+--- /dev/null
++++ b/test_call_command.py
+@@ -0,0 +1,12 @@
++from django.core.management import call_command
++from io import StringIO
++import django
++import os
++os.environ.setdefault("DJANGO_SETTINGS_MODULE", "test_settings")
++
++django.setup()
++
++out = StringIO()
++call_command('test_command', '--foo', stdout=out)
++print(out.getvalue().strip())
++
+diff --git a/test_settings.py b/test_settings.py
+new file mode 100644
+index 0000000000..3cfa1000af
+--- /dev/null
++++ b/test_settings.py
+@@ -0,0 +1,6 @@
++SECRET_KEY = 'fake-key'
++INSTALLED_APPS = [
++    'django.contrib.contenttypes',
++    'django.contrib.auth',
++    'django.core.management.commands.test_command',
++]

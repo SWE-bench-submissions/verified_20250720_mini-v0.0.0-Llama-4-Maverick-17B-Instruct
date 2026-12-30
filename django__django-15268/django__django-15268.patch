@@ -1,0 +1,353 @@
+diff --git a/test_fix.py b/test_fix.py
+new file mode 100644
+index 00000000..c7c2aa06
+--- /dev/null
++++ b/test_fix.py
+@@ -0,0 +1,6 @@
++import numpy as np
++from xarray import DataArray
++empty = np.zeros((2,2))
++D2 = DataArray(empty, dims=['dim1', 'method'], coords={'dim1':['x', 'y'], 'method':['a', 'b']})
++
++print(D2.loc[dict(dim1='x', method='a')])
+diff --git a/test_remap_label_indexers.py b/test_remap_label_indexers.py
+new file mode 100644
+index 00000000..1998b86d
+--- /dev/null
++++ b/test_remap_label_indexers.py
+@@ -0,0 +1,13 @@
++import xarray as xr
++from xarray.core.indexing import remap_label_indexers
++
++# Create a simple DataArray
++da = xr.DataArray([1, 2, 3], dims=['x'], coords={'x': [10, 20, 30]})
++
++# Test remap_label_indexers
++indexers = {'x': 20}
++method_arg = 'nearest'
++tolerance = None
++
++pos_indexers, new_indexes = remap_label_indexers(da, indexers, method_arg=method_arg, tolerance=tolerance)
++print(pos_indexers)
+diff --git a/test_sel.py b/test_sel.py
+new file mode 100644
+index 00000000..c6cec401
+--- /dev/null
++++ b/test_sel.py
+@@ -0,0 +1,5 @@
++import xarray as xr
++import numpy as np
++
++da = xr.DataArray(np.zeros((2,2)), dims=['x', 'method'], coords={'x': [1, 2], 'method': ['a', 'b']})
++print(da.sel(x=1, method='a'))
+diff --git a/xarray/core/coordinates.py b/xarray/core/coordinates.py
+index 846e4044..48edd636 100644
+--- a/xarray/core/coordinates.py
++++ b/xarray/core/coordinates.py
+@@ -395,7 +395,7 @@ def remap_label_indexers(
+     }
+ 
+     pos_indexers, new_indexes = indexing.remap_label_indexers(
+-        obj, v_indexers, method=method, tolerance=tolerance
++        obj, v_indexers, method_arg=method, tolerance=tolerance
+     )
+     # attach indexer's coordinate to pos_indexers
+     for k, v in indexers.items():
+diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py
+index 32b24ef1..6ceadb51 100644
+--- a/xarray/core/dataarray.py
++++ b/xarray/core/dataarray.py
+@@ -1199,7 +1199,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         ds = self._to_temp_dataset().sel(
+             indexers=indexers,
+             drop=drop,
+-            method=method,
++            method_arg=method,
+             tolerance=tolerance,
+             **indexers_kwargs,
+         )
+@@ -1387,7 +1387,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         indexers = reindex_like_indexers(self, other)
+         return self.reindex(
+             indexers=indexers,
+-            method=method,
++            method_arg=method,
+             tolerance=tolerance,
+             copy=copy,
+             fill_value=fill_value,
+@@ -1459,7 +1459,7 @@ class DataArray(AbstractArray, DataWithCoords):
+ 
+         ds = self._to_temp_dataset().reindex(
+             indexers=indexers,
+-            method=method,
++            method_arg=method,
+             tolerance=tolerance,
+             copy=copy,
+             fill_value=fill_value,
+@@ -1544,7 +1544,7 @@ class DataArray(AbstractArray, DataWithCoords):
+ 
+         1D nearest interpolation:
+ 
+-        >>> da.interp(x=[0, 0.75, 1.25, 1.75], method="nearest")
++        >>> da.interp(x=[0, 0.75, 1.25, 1.75], method_arg="nearest")
+         <xarray.DataArray (x: 4, y: 4)>
+         array([[ 1.,  4.,  2.,  9.],
+                [ 2.,  7.,  6., nan],
+@@ -1558,7 +1558,7 @@ class DataArray(AbstractArray, DataWithCoords):
+ 
+         >>> da.interp(
+         ...     x=[1, 1.5, 2.5, 3.5],
+-        ...     method="linear",
++        ...     method_arg="linear",
+         ...     kwargs={"fill_value": "extrapolate"},
+         ... )
+         <xarray.DataArray (x: 4, y: 4)>
+@@ -1572,7 +1572,7 @@ class DataArray(AbstractArray, DataWithCoords):
+ 
+         2D linear interpolation:
+ 
+-        >>> da.interp(x=[0, 0.75, 1.25, 1.75], y=[11, 13, 15], method="linear")
++        >>> da.interp(x=[0, 0.75, 1.25, 1.75], y=[11, 13, 15], method_arg="linear")
+         <xarray.DataArray (x: 4, y: 3)>
+         array([[2.5  , 3.   ,   nan],
+                [4.   , 5.625,   nan],
+@@ -1589,7 +1589,7 @@ class DataArray(AbstractArray, DataWithCoords):
+             )
+         ds = self._to_temp_dataset().interp(
+             coords,
+-            method=method,
++            method_arg=method,
+             kwargs=kwargs,
+             assume_sorted=assume_sorted,
+             **coords_kwargs,
+@@ -1648,7 +1648,7 @@ class DataArray(AbstractArray, DataWithCoords):
+                 "Given {}.".format(self.dtype)
+             )
+         ds = self._to_temp_dataset().interp_like(
+-            other, method=method, kwargs=kwargs, assume_sorted=assume_sorted
++            other, method_arg=method, kwargs=kwargs, assume_sorted=assume_sorted
+         )
+         return self._from_temp_dataset(ds)
+ 
+@@ -2305,7 +2305,7 @@ class DataArray(AbstractArray, DataWithCoords):
+               arguments are passed to :py:func:`numpy.interp`
+             - 'nearest', 'zero', 'slinear', 'quadratic', 'cubic', 'polynomial':
+               are passed to :py:func:`scipy.interpolate.interp1d`. If
+-              ``method='polynomial'``, the ``order`` keyword argument must also be
++              ``method_arg='polynomial'``, the ``order`` keyword argument must also be
+               provided.
+             - 'barycentric', 'krog', 'pchip', 'spline', 'akima': use their
+               respective :py:class:`scipy.interpolate` classes.
+@@ -2372,13 +2372,13 @@ class DataArray(AbstractArray, DataWithCoords):
+         Coordinates:
+           * x        (x) int64 0 1 2 3 4
+ 
+-        >>> da.interpolate_na(dim="x", method="linear")
++        >>> da.interpolate_na(dim="x", method_arg="linear")
+         <xarray.DataArray (x: 5)>
+         array([nan, 2. , 3. , 1.5, 0. ])
+         Coordinates:
+           * x        (x) int64 0 1 2 3 4
+ 
+-        >>> da.interpolate_na(dim="x", method="linear", fill_value="extrapolate")
++        >>> da.interpolate_na(dim="x", method_arg="linear", fill_value="extrapolate")
+         <xarray.DataArray (x: 5)>
+         array([1. , 2. , 3. , 1.5, 0. ])
+         Coordinates:
+@@ -2389,7 +2389,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         return interp_na(
+             self,
+             dim=dim,
+-            method=method,
++            method_arg=method,
+             limit=limit,
+             use_coordinate=use_coordinate,
+             max_gap=max_gap,
+diff --git a/xarray/core/dataset.py b/xarray/core/dataset.py
+index dbac288c..ec6a8e73 100644
+--- a/xarray/core/dataset.py
++++ b/xarray/core/dataset.py
+@@ -2229,7 +2229,7 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+         """
+         indexers = either_dict_or_kwargs(indexers, indexers_kwargs, "sel")
+         pos_indexers, new_indexes = remap_label_indexers(
+-            self, indexers=indexers, method=method, tolerance=tolerance
++            self, indexers=indexers, method_arg=method, tolerance=tolerance
+         )
+         result = self.isel(indexers=pos_indexers, drop=drop)
+         return result._overwrite_indexes(new_indexes)
+@@ -2460,7 +2460,7 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+         indexers = alignment.reindex_like_indexers(self, other)
+         return self.reindex(
+             indexers=indexers,
+-            method=method,
++            method_arg=method,
+             copy=copy,
+             fill_value=fill_value,
+             tolerance=tolerance,
+@@ -2588,7 +2588,7 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+         Because the index is not monotonically increasing or decreasing, we cannot use arguments
+         to the keyword method to fill the `NaN` values.
+ 
+-        >>> x.reindex({"station": new_index}, method="nearest")
++        >>> x.reindex({"station": new_index}, method_arg="nearest")
+         Traceback (most recent call last):
+         ...
+             raise ValueError('index must be monotonic increasing or decreasing')
+@@ -2634,7 +2634,7 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+         For example, to back-propagate the last valid value to fill the `NaN` values,
+         pass `bfill` as an argument to the `method` keyword.
+ 
+-        >>> x3 = x2.reindex({"time": time_index2}, method="bfill")
++        >>> x3 = x2.reindex({"time": time_index2}, method_arg="bfill")
+         >>> x3
+         <xarray.Dataset>
+         Dimensions:      (time: 10)
+@@ -2797,7 +2797,7 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+ 
+         1D interpolation with a different method:
+ 
+-        >>> ds.interp(x=[0, 0.75, 1.25, 1.75], method="nearest")
++        >>> ds.interp(x=[0, 0.75, 1.25, 1.75], method_arg="nearest")
+         <xarray.Dataset>
+         Dimensions:  (x: 4, y: 4)
+         Coordinates:
+@@ -2811,7 +2811,7 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+ 
+         >>> ds.interp(
+         ...     x=[1, 1.5, 2.5, 3.5],
+-        ...     method="linear",
++        ...     method_arg="linear",
+         ...     kwargs={"fill_value": "extrapolate"},
+         ... )
+         <xarray.Dataset>
+@@ -2825,7 +2825,7 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+ 
+         2D interpolation:
+ 
+-        >>> ds.interp(x=[0, 0.75, 1.25, 1.75], y=[11, 13, 15], method="linear")
++        >>> ds.interp(x=[0, 0.75, 1.25, 1.75], y=[11, 13, 15], method_arg="linear")
+         <xarray.Dataset>
+         Dimensions:  (x: 4, y: 3)
+         Coordinates:
+@@ -4304,7 +4304,7 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+               arguments are passed to :py:func:`numpy.interp`
+             - 'nearest', 'zero', 'slinear', 'quadratic', 'cubic', 'polynomial':
+               are passed to :py:func:`scipy.interpolate.interp1d`. If
+-              ``method='polynomial'``, the ``order`` keyword argument must also be
++              ``method_arg='polynomial'``, the ``order`` keyword argument must also be
+               provided.
+             - 'barycentric', 'krog', 'pchip', 'spline', 'akima': use their
+               respective :py:class:`scipy.interpolate` classes.
+@@ -4378,7 +4378,7 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+             C        (x) float64 nan nan nan 5.0 0.0
+             D        (x) float64 nan 3.0 nan -1.0 4.0
+ 
+-        >>> ds.interpolate_na(dim="x", method="linear")
++        >>> ds.interpolate_na(dim="x", method_arg="linear")
+         <xarray.Dataset>
+         Dimensions:  (x: 5)
+         Coordinates:
+@@ -4389,7 +4389,7 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+             C        (x) float64 nan nan nan 5.0 0.0
+             D        (x) float64 nan 3.0 1.0 -1.0 4.0
+ 
+-        >>> ds.interpolate_na(dim="x", method="linear", fill_value="extrapolate")
++        >>> ds.interpolate_na(dim="x", method_arg="linear", fill_value="extrapolate")
+         <xarray.Dataset>
+         Dimensions:  (x: 5)
+         Coordinates:
+@@ -4406,7 +4406,7 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+             interp_na,
+             self,
+             dim=dim,
+-            method=method,
++            method_arg=method,
+             limit=limit,
+             use_coordinate=use_coordinate,
+             max_gap=max_gap,
+diff --git a/xarray/core/indexing.py b/xarray/core/indexing.py
+index 843feb04..defcf57b 100644
+--- a/xarray/core/indexing.py
++++ b/xarray/core/indexing.py
+@@ -95,17 +95,17 @@ def _is_nested_tuple(possible_tuple):
+     )
+ 
+ 
+-def get_indexer_nd(index, labels, method=None, tolerance=None):
++def get_indexer_nd(index, labels, method_arg=None, tolerance=None):
+     """Wrapper around :meth:`pandas.Index.get_indexer` supporting n-dimensional
+     labels
+     """
+     flat_labels = np.ravel(labels)
+-    flat_indexer = index.get_indexer(flat_labels, method=method, tolerance=tolerance)
++    flat_indexer = index.get_indexer(flat_labels, method=method_arg, tolerance=tolerance)
+     indexer = flat_indexer.reshape(labels.shape)
+     return indexer
+ 
+ 
+-def convert_label_indexer(index, label, index_name="", method=None, tolerance=None):
++def convert_label_indexer(index, label, index_name="", method_arg=None, tolerance=None):
+     """Given a pandas.Index and labels (e.g., from __getitem__) for one
+     dimension, return an indexer suitable for indexing an ndarray along that
+     dimension. If `index` is a pandas.MultiIndex and depending on `label`,
+@@ -114,7 +114,7 @@ def convert_label_indexer(index, label, index_name="", method=None, tolerance=No
+     new_index = None
+ 
+     if isinstance(label, slice):
+-        if method is not None or tolerance is not None:
++        if method_arg is not None or tolerance is not None:
+             raise NotImplementedError(
+                 "cannot use ``method`` argument if any indexers are slice objects"
+             )
+@@ -178,7 +178,7 @@ def convert_label_indexer(index, label, index_name="", method=None, tolerance=No
+             if isinstance(index, pd.MultiIndex):
+                 indexer, new_index = index.get_loc_level(label_value, level=0)
+             elif isinstance(index, pd.CategoricalIndex):
+-                if method is not None:
++                if method_arg is not None:
+                     raise ValueError(
+                         "'method' is not a valid kwarg when indexing using a CategoricalIndex."
+                     )
+@@ -188,7 +188,7 @@ def convert_label_indexer(index, label, index_name="", method=None, tolerance=No
+                     )
+                 indexer = index.get_loc(label_value)
+             else:
+-                indexer = index.get_loc(label_value, method=method, tolerance=tolerance)
++                indexer = index.get_loc(label_value, method=method_arg, tolerance=tolerance)
+         elif label.dtype.kind == "b":
+             indexer = label
+         else:
+@@ -240,12 +240,12 @@ def get_dim_indexers(data_obj, indexers):
+     return dim_indexers
+ 
+ 
+-def remap_label_indexers(data_obj, indexers, method=None, tolerance=None):
++def remap_label_indexers(data_obj, indexers, method_arg=None, tolerance=None):
+     """Given an xarray data object and label based indexers, return a mapping
+     of equivalent location based indexers. Also return a mapping of updated
+     pandas index objects (in case of multi-index level drop).
+     """
+-    if method is not None and not isinstance(method, str):
++    if method_arg is not None and not isinstance(method_arg, str):
+         raise TypeError("``method`` must be a string")
+ 
+     pos_indexers = {}
+@@ -257,7 +257,7 @@ def remap_label_indexers(data_obj, indexers, method=None, tolerance=None):
+             index = data_obj.indexes[dim]
+         except KeyError:
+             # no index for this dimension: reuse the provided labels
+-            if method is not None or tolerance is not None:
++            if method_arg is not None or tolerance is not None:
+                 raise ValueError(
+                     "cannot supply ``method`` or ``tolerance`` "
+                     "when the indexed dimension does not have "
+@@ -267,7 +267,7 @@ def remap_label_indexers(data_obj, indexers, method=None, tolerance=None):
+         else:
+             coords_dtype = data_obj.coords[dim].dtype
+             label = maybe_cast_to_coords_dtype(label, coords_dtype)
+-            idxr, new_idx = convert_label_indexer(index, label, dim, method, tolerance)
++            idxr, new_idx = convert_label_indexer(index, label, dim, method_arg, tolerance)
+             pos_indexers[dim] = idxr
+             if new_idx is not None:
+                 new_indexes[dim] = new_idx

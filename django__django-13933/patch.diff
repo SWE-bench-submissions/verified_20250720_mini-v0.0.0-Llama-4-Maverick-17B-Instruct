@@ -1,0 +1,232 @@
+diff --git a/django/forms/models.py b/django/forms/models.py
+index 422bc5d178..79101fd320 100644
+--- a/django/forms/models.py
++++ b/django/forms/models.py
+@@ -1103,7 +1103,7 @@ class InlineForeignKeyField(Field):
+     given parent instance in an inline.
+     """
+     widget = HiddenInput
+-    default_error_messages = {
++$    "invalid_choice": _("Select a valid choice. %(value)s is not one of the available choices."),
+         'invalid_choice': _('The inline value did not match the parent instance.'),
+     }
+ 
+@@ -1183,218 +1183,3 @@ class ModelChoiceIterator:
+         )
+ 
+ 
+-class ModelChoiceField(ChoiceField):
+-    """A ChoiceField whose choices are a model QuerySet."""
+-    # This class is a subclass of ChoiceField for purity, but it doesn't
+-    # actually use any of ChoiceField's implementation.
+-    default_error_messages = {
+-        'invalid_choice': _('Select a valid choice. That choice is not one of'
+-                            ' the available choices.'),
+-    }
+-    iterator = ModelChoiceIterator
+-
+-    def __init__(self, queryset, *, empty_label="---------",
+-                 required=True, widget=None, label=None, initial=None,
+-                 help_text='', to_field_name=None, limit_choices_to=None,
+-                 blank=False, **kwargs):
+-        # Call Field instead of ChoiceField __init__() because we don't need
+-        # ChoiceField.__init__().
+-        Field.__init__(
+-            self, required=required, widget=widget, label=label,
+-            initial=initial, help_text=help_text, **kwargs
+-        )
+-        if (
+-            (required and initial is not None) or
+-            (isinstance(self.widget, RadioSelect) and not blank)
+-        ):
+-            self.empty_label = None
+-        else:
+-            self.empty_label = empty_label
+-        self.queryset = queryset
+-        self.limit_choices_to = limit_choices_to   # limit the queryset later.
+-        self.to_field_name = to_field_name
+-
+-    def get_limit_choices_to(self):
+-        """
+-        Return ``limit_choices_to`` for this form field.
+-
+-        If it is a callable, invoke it and return the result.
+-        """
+-        if callable(self.limit_choices_to):
+-            return self.limit_choices_to()
+-        return self.limit_choices_to
+-
+-    def __deepcopy__(self, memo):
+-        result = super(ChoiceField, self).__deepcopy__(memo)
+-        # Need to force a new ModelChoiceIterator to be created, bug #11183
+-        if self.queryset is not None:
+-            result.queryset = self.queryset.all()
+-        return result
+-
+-    def _get_queryset(self):
+-        return self._queryset
+-
+-    def _set_queryset(self, queryset):
+-        self._queryset = None if queryset is None else queryset.all()
+-        self.widget.choices = self.choices
+-
+-    queryset = property(_get_queryset, _set_queryset)
+-
+-    # this method will be used to create object labels by the QuerySetIterator.
+-    # Override it to customize the label.
+-    def label_from_instance(self, obj):
+-        """
+-        Convert objects into strings and generate the labels for the choices
+-        presented by this object. Subclasses can override this method to
+-        customize the display of the choices.
+-        """
+-        return str(obj)
+-
+-    def _get_choices(self):
+-        # If self._choices is set, then somebody must have manually set
+-        # the property self.choices. In this case, just return self._choices.
+-        if hasattr(self, '_choices'):
+-            return self._choices
+-
+-        # Otherwise, execute the QuerySet in self.queryset to determine the
+-        # choices dynamically. Return a fresh ModelChoiceIterator that has not been
+-        # consumed. Note that we're instantiating a new ModelChoiceIterator *each*
+-        # time _get_choices() is called (and, thus, each time self.choices is
+-        # accessed) so that we can ensure the QuerySet has not been consumed. This
+-        # construct might look complicated but it allows for lazy evaluation of
+-        # the queryset.
+-        return self.iterator(self)
+-
+-    choices = property(_get_choices, ChoiceField._set_choices)
+-
+-    def prepare_value(self, value):
+-        if hasattr(value, '_meta'):
+-            if self.to_field_name:
+-                return value.serializable_value(self.to_field_name)
+-            else:
+-                return value.pk
+-        return super().prepare_value(value)
+-
+-    def to_python(self, value):
+-        if value in self.empty_values:
+-            return None
+-        try:
+-            key = self.to_field_name or 'pk'
+-            if isinstance(value, self.queryset.model):
+-                value = getattr(value, key)
+-            value = self.queryset.get(**{key: value})
+-        except (ValueError, TypeError, self.queryset.model.DoesNotExist):
+-            raise ValidationError(self.error_messages['invalid_choice'], code='invalid_choice')
+-        return value
+-
+-    def validate(self, value):
+-        return Field.validate(self, value)
+-
+-    def has_changed(self, initial, data):
+-        if self.disabled:
+-            return False
+-        initial_value = initial if initial is not None else ''
+-        data_value = data if data is not None else ''
+-        return str(self.prepare_value(initial_value)) != str(data_value)
+-
+-
+-class ModelMultipleChoiceField(ModelChoiceField):
+-    """A MultipleChoiceField whose choices are a model QuerySet."""
+-    widget = SelectMultiple
+-    hidden_widget = MultipleHiddenInput
+-    default_error_messages = {
+-        'invalid_list': _('Enter a list of values.'),
+-        'invalid_choice': _('Select a valid choice. %(value)s is not one of the'
+-                            ' available choices.'),
+-        'invalid_pk_value': _('“%(pk)s” is not a valid value.')
+-    }
+-
+-    def __init__(self, queryset, **kwargs):
+-        super().__init__(queryset, empty_label=None, **kwargs)
+-
+-    def to_python(self, value):
+-        if not value:
+-            return []
+-        return list(self._check_values(value))
+-
+-    def clean(self, value):
+-        value = self.prepare_value(value)
+-        if self.required and not value:
+-            raise ValidationError(self.error_messages['required'], code='required')
+-        elif not self.required and not value:
+-            return self.queryset.none()
+-        if not isinstance(value, (list, tuple)):
+-            raise ValidationError(
+-                self.error_messages['invalid_list'],
+-                code='invalid_list',
+-            )
+-        qs = self._check_values(value)
+-        # Since this overrides the inherited ModelChoiceField.clean
+-        # we run custom validators here
+-        self.run_validators(value)
+-        return qs
+-
+-    def _check_values(self, value):
+-        """
+-        Given a list of possible PK values, return a QuerySet of the
+-        corresponding objects. Raise a ValidationError if a given value is
+-        invalid (not a valid PK, not in the queryset, etc.)
+-        """
+-        key = self.to_field_name or 'pk'
+-        # deduplicate given values to avoid creating many querysets or
+-        # requiring the database backend deduplicate efficiently.
+-        try:
+-            value = frozenset(value)
+-        except TypeError:
+-            # list of lists isn't hashable, for example
+-            raise ValidationError(
+-                self.error_messages['invalid_list'],
+-                code='invalid_list',
+-            )
+-        for pk in value:
+-            try:
+-                self.queryset.filter(**{key: pk})
+-            except (ValueError, TypeError):
+-                raise ValidationError(
+-                    self.error_messages['invalid_pk_value'],
+-                    code='invalid_pk_value',
+-                    params={'pk': pk},
+-                )
+-        qs = self.queryset.filter(**{'%s__in' % key: value})
+-        pks = {str(getattr(o, key)) for o in qs}
+-        for val in value:
+-            if str(val) not in pks:
+-                raise ValidationError(
+-                    self.error_messages['invalid_choice'],
+-                    code='invalid_choice',
+-                    params={'value': val},
+-                )
+-        return qs
+-
+-    def prepare_value(self, value):
+-        if (hasattr(value, '__iter__') and
+-                not isinstance(value, str) and
+-                not hasattr(value, '_meta')):
+-            prepare_value = super().prepare_value
+-            return [prepare_value(v) for v in value]
+-        return super().prepare_value(value)
+-
+-    def has_changed(self, initial, data):
+-        if self.disabled:
+-            return False
+-        if initial is None:
+-            initial = []
+-        if data is None:
+-            data = []
+-        if len(initial) != len(data):
+-            return True
+-        initial_set = {str(value) for value in self.prepare_value(initial)}
+-        data_set = {str(value) for value in data}
+-        return data_set != initial_set
+-
+-
+-def modelform_defines_fields(form_class):
+-    return hasattr(form_class, '_meta') and (
+-        form_class._meta.fields is not None or
+-        form_class._meta.exclude is not None
+-    )

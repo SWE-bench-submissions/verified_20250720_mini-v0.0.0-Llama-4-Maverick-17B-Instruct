@@ -1,0 +1,241 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index 55b1691166..9539ab0fa0 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -13,8 +13,8 @@ from django.core.exceptions import (
+     ObjectDoesNotExist, ValidationError,
+ )
+ from django.db import (
+-    DEFAULT_DB_ALIAS, DJANGO_VERSION_PICKLE_KEY, DatabaseError, connection,
+-    connections, router, transaction,
++    DEFAULT_DB_ALIAS, DJANGO_VERSION_PICKLE_KEY, DatabaseError, using,
++    usings, router, transaction,
+ )
+ from django.db.models import (
+     NOT_PROVIDED, ExpressionWrapper, IntegerField, Max, Value,
+@@ -826,7 +826,7 @@ class Model(metaclass=ModelBase):
+         pk_val = self._get_pk_val(meta)
+         if pk_val is None:
+             pk_val = meta.pk.get_pk_value_on_save(self)
+-            setattr(self, meta.pk.attname, pk_val)
++            setattr(self, meta.pk.attname, meta.pk.from_db_value(pk_val, None, using))
+         pk_set = pk_val is not None
+         if not pk_set and (force_update or update_fields):
+             raise ValueError("Cannot force an update in save() with no primary key.")
+@@ -1097,7 +1097,7 @@ class Model(metaclass=ModelBase):
+                 lookup_value = getattr(self, f.attname)
+                 # TODO: Handle multiple backends with different feature flags.
+                 if (lookup_value is None or
+-                        (lookup_value == '' and connection.features.interprets_empty_strings_as_nulls)):
++                        (lookup_value == '' and using.features.interprets_empty_strings_as_nulls)):
+                     # no value, skip the lookup
+                     continue
+                 if f.primary_key and not self._state.adding:
+@@ -1663,15 +1663,15 @@ class Model(metaclass=ModelBase):
+         for db in databases:
+             if not router.allow_migrate_model(db, cls):
+                 continue
+-            connection = connections[db]
++            using = usings[db]
+             if not (
+-                connection.features.supports_partial_indexes or
++                using.features.supports_partial_indexes or
+                 'supports_partial_indexes' in cls._meta.required_db_features
+             ) and any(index.condition is not None for index in cls._meta.indexes):
+                 errors.append(
+                     checks.Warning(
+                         '%s does not support indexes with conditions.'
+-                        % connection.display_name,
++                        % using.display_name,
+                         hint=(
+                             "Conditions will be ignored. Silence this warning "
+                             "if you don't care about it."
+@@ -1681,13 +1681,13 @@ class Model(metaclass=ModelBase):
+                     )
+                 )
+             if not (
+-                connection.features.supports_covering_indexes or
++                using.features.supports_covering_indexes or
+                 'supports_covering_indexes' in cls._meta.required_db_features
+             ) and any(index.include for index in cls._meta.indexes):
+                 errors.append(
+                     checks.Warning(
+                         '%s does not support indexes with non-key columns.'
+-                        % connection.display_name,
++                        % using.display_name,
+                         hint=(
+                             "Non-key columns will be ignored. Silence this "
+                             "warning if you don't care about it."
+@@ -1697,13 +1697,13 @@ class Model(metaclass=ModelBase):
+                     )
+                 )
+             if not (
+-                connection.features.supports_expression_indexes or
++                using.features.supports_expression_indexes or
+                 'supports_expression_indexes' in cls._meta.required_db_features
+             ) and any(index.contains_expressions for index in cls._meta.indexes):
+                 errors.append(
+                     checks.Warning(
+                         '%s does not support indexes on expressions.'
+-                        % connection.display_name,
++                        % using.display_name,
+                         hint=(
+                             "An index won't be created. Silence this warning "
+                             "if you don't care about it."
+@@ -1887,9 +1887,9 @@ class Model(metaclass=ModelBase):
+             # skip databases where the model won't be created
+             if not router.allow_migrate_model(db, cls):
+                 continue
+-            connection = connections[db]
+-            max_name_length = connection.ops.max_name_length()
+-            if max_name_length is None or connection.features.truncates_names:
++            using = usings[db]
++            max_name_length = using.ops.max_name_length()
++            if max_name_length is None or using.features.truncates_names:
+                 continue
+             else:
+                 if allowed_len is None:
+@@ -1967,9 +1967,9 @@ class Model(metaclass=ModelBase):
+         for db in databases:
+             if not router.allow_migrate_model(db, cls):
+                 continue
+-            connection = connections[db]
++            using = usings[db]
+             if not (
+-                connection.features.supports_table_check_constraints or
++                using.features.supports_table_check_constraints or
+                 'supports_table_check_constraints' in cls._meta.required_db_features
+             ) and any(
+                 isinstance(constraint, CheckConstraint)
+@@ -1977,7 +1977,7 @@ class Model(metaclass=ModelBase):
+             ):
+                 errors.append(
+                     checks.Warning(
+-                        '%s does not support check constraints.' % connection.display_name,
++                        '%s does not support check constraints.' % using.display_name,
+                         hint=(
+                             "A constraint won't be created. Silence this "
+                             "warning if you don't care about it."
+@@ -1987,7 +1987,7 @@ class Model(metaclass=ModelBase):
+                     )
+                 )
+             if not (
+-                connection.features.supports_partial_indexes or
++                using.features.supports_partial_indexes or
+                 'supports_partial_indexes' in cls._meta.required_db_features
+             ) and any(
+                 isinstance(constraint, UniqueConstraint) and constraint.condition is not None
+@@ -1996,7 +1996,7 @@ class Model(metaclass=ModelBase):
+                 errors.append(
+                     checks.Warning(
+                         '%s does not support unique constraints with '
+-                        'conditions.' % connection.display_name,
++                        'conditions.' % using.display_name,
+                         hint=(
+                             "A constraint won't be created. Silence this "
+                             "warning if you don't care about it."
+@@ -2006,7 +2006,7 @@ class Model(metaclass=ModelBase):
+                     )
+                 )
+             if not (
+-                connection.features.supports_deferrable_unique_constraints or
++                using.features.supports_deferrable_unique_constraints or
+                 'supports_deferrable_unique_constraints' in cls._meta.required_db_features
+             ) and any(
+                 isinstance(constraint, UniqueConstraint) and constraint.deferrable is not None
+@@ -2015,7 +2015,7 @@ class Model(metaclass=ModelBase):
+                 errors.append(
+                     checks.Warning(
+                         '%s does not support deferrable unique constraints.'
+-                        % connection.display_name,
++                        % using.display_name,
+                         hint=(
+                             "A constraint won't be created. Silence this "
+                             "warning if you don't care about it."
+@@ -2025,7 +2025,7 @@ class Model(metaclass=ModelBase):
+                     )
+                 )
+             if not (
+-                connection.features.supports_covering_indexes or
++                using.features.supports_covering_indexes or
+                 'supports_covering_indexes' in cls._meta.required_db_features
+             ) and any(
+                 isinstance(constraint, UniqueConstraint) and constraint.include
+@@ -2034,7 +2034,7 @@ class Model(metaclass=ModelBase):
+                 errors.append(
+                     checks.Warning(
+                         '%s does not support unique constraints with non-key '
+-                        'columns.' % connection.display_name,
++                        'columns.' % using.display_name,
+                         hint=(
+                             "A constraint won't be created. Silence this "
+                             "warning if you don't care about it."
+@@ -2044,7 +2044,7 @@ class Model(metaclass=ModelBase):
+                     )
+                 )
+             if not (
+-                connection.features.supports_expression_indexes or
++                using.features.supports_expression_indexes or
+                 'supports_expression_indexes' in cls._meta.required_db_features
+             ) and any(
+                 isinstance(constraint, UniqueConstraint) and constraint.contains_expressions
+@@ -2053,7 +2053,7 @@ class Model(metaclass=ModelBase):
+                 errors.append(
+                     checks.Warning(
+                         '%s does not support unique constraints on '
+-                        'expressions.' % connection.display_name,
++                        'expressions.' % using.display_name,
+                         hint=(
+                             "A constraint won't be created. Silence this "
+                             "warning if you don't care about it."
+@@ -2070,19 +2070,19 @@ class Model(metaclass=ModelBase):
+             for constraint in cls._meta.constraints:
+                 if isinstance(constraint, UniqueConstraint):
+                     if (
+-                        connection.features.supports_partial_indexes or
++                        using.features.supports_partial_indexes or
+                         'supports_partial_indexes' not in cls._meta.required_db_features
+                     ) and isinstance(constraint.condition, Q):
+                         references.update(cls._get_expr_references(constraint.condition))
+                     if (
+-                        connection.features.supports_expression_indexes or
++                        using.features.supports_expression_indexes or
+                         'supports_expression_indexes' not in cls._meta.required_db_features
+                     ) and constraint.contains_expressions:
+                         for expression in constraint.expressions:
+                             references.update(cls._get_expr_references(expression))
+                 elif isinstance(constraint, CheckConstraint):
+                     if (
+-                        connection.features.supports_table_check_constraints or
++                        using.features.supports_table_check_constraints or
+                         'supports_table_check_constraints' not in cls._meta.required_db_features
+                     ) and isinstance(constraint.check, Q):
+                         references.update(cls._get_expr_references(constraint.check))
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 387deca527..c16ecd5778 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -504,7 +504,10 @@ class QuerySet:
+                 )
+                 for obj_with_pk, results in zip(objs_with_pk, returned_columns):
+                     for result, field in zip(results, opts.db_returning_fields):
+-                        if field != opts.pk:
++                            if field is opts.pk:
++                                setattr(obj_without_pk, field.attname, field.from_db_value(result, None, using))
++                            else:
++                                setattr(obj_without_pk, field.attname, result)
+                             setattr(obj_with_pk, field.attname, result)
+                 for obj_with_pk in objs_with_pk:
+                     obj_with_pk._state.adding = False
+@@ -518,7 +521,10 @@ class QuerySet:
+                     assert len(returned_columns) == len(objs_without_pk)
+                 for obj_without_pk, results in zip(objs_without_pk, returned_columns):
+                     for result, field in zip(results, opts.db_returning_fields):
+-                        setattr(obj_without_pk, field.attname, result)
++                            if field is opts.pk:
++                                setattr(obj_without_pk, field.attname, field.from_db_value(result, None, using))
++                            else:
++                                setattr(obj_without_pk, field.attname, result)
+                     obj_without_pk._state.adding = False
+                     obj_without_pk._state.db = self.db
+ 

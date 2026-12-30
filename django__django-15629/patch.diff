@@ -1,0 +1,82 @@
+diff --git a/django/db/models/fields/related.py b/django/db/models/fields/related.py
+index fad5560486..56f3f62734 100644
+--- a/django/db/models/fields/related.py
++++ b/django/db/models/fields/related.py
+@@ -1180,7 +1180,7 @@ class ForeignKey(ForeignObject):
+         return self.target_field.rel_db_type(connection=connection)
+ 
+     def db_parameters(self, connection):
+-        return {"type": self.db_type(connection), "check": self.db_check(connection)}
++        return {"type": self.db_type(connection), "check": self.db_check(connection), "collation": self.target_field.db_collation if hasattr(self.target_field, "db_collation") else None}
+ 
+     def convert_empty_strings(self, value, expression, connection):
+         if (not value) and isinstance(value, str):
+diff --git a/new_test.py b/new_test.py
+new file mode 100644
+index 0000000000..e49d5e3003
+--- /dev/null
++++ b/new_test.py
+@@ -0,0 +1,36 @@
++from django.db import connection
++from django.db.models import CharField, ForeignKey, Model
++from django.test import TestCase
++
++class TestModel(Model):
++    id = CharField(max_length=255, primary_key=True)
++
++class RelatedModel(Model):
++    test_model = ForeignKey(TestModel, on_delete=models.CASCADE)
++
++class TestCollationPropagation(TestCase):
++    def test_collation_propagation(self):
++        collation = connection.features.test_collations.get("non_default")
++        if not collation:
++            self.skipTest("Language collations are not supported.")
++
++        with connection.schema_editor() as editor:
++            editor.create_model(TestModel)
++            editor.create_model(RelatedModel)
++
++        old_field = TestModel._meta.get_field("id")
++        new_field = CharField(max_length=255, primary_key=True, db_collation=collation)
++        new_field.set_attributes_from_name("id")
++        new_field.model = TestModel
++
++        with connection.schema_editor() as editor:
++            editor.alter_field(TestModel, old_field, new_field, strict=True)
++
++        fk_collation = self.get_column_collation(RelatedModel._meta.db_table, "test_model_id")
++        self.assertEqual(fk_collation, collation)
++
++    def get_column_collation(self, table_name, column_name):
++        with connection.cursor() as cursor:
++            cursor.execute("SELECT COLLATION_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = %s AND COLUMN_NAME = %s", [table_name, column_name])
++            return cursor.fetchone()[0]
++
+diff --git a/simplified_test.py b/simplified_test.py
+new file mode 100644
+index 0000000000..569a8ef3fc
+--- /dev/null
++++ b/simplified_test.py
+@@ -0,0 +1,21 @@
++import unittest
++from django.db import connection
++
++class TestCollationPropagation(unittest.TestCase):
++    def test_collation_propagation(self):
++        collation = connection.features.test_collations.get("non_default")
++        if not collation:
++            self.skipTest("Language collations are not supported.")
++
++        with connection.cursor() as cursor:
++            cursor.execute("CREATE TABLE test_model (id VARCHAR(255) PRIMARY KEY)")
++            cursor.execute("CREATE TABLE related_model (test_model_id VARCHAR(255), FOREIGN KEY (test_model_id) REFERENCES test_model(id))")
++
++            cursor.execute("ALTER TABLE test_model MODIFY id VARCHAR(255) COLLATE %s", [collation])
++
++            cursor.execute("SELECT COLLATION_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'related_model' AND COLUMN_NAME = 'test_model_id'")
++            fk_collation = cursor.fetchone()[0]
++            self.assertEqual(fk_collation, collation)
++
++if __name__ == '__main__':
++    unittest.main()

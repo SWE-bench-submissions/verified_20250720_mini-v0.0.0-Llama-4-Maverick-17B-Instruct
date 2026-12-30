@@ -1,0 +1,179 @@
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 85cd8311a7..8edc0ce49e 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -201,6 +201,17 @@ class QuerySet:
+         self._deferred_filter = None
+ 
+     @property
++    def ordered(self):
++        if self.group_by is not None and not self.order_by:
++            return False
++        if isinstance(self, EmptyQuerySet):
++            return True
++        if self.query.extra_order_by or self.order_by:
++            return True
++        elif self.query.default_ordering and self.query.get_meta().ordering:
++            return True
++        else:
++            return False
+     def query(self):
+         if self._deferred_filter:
+             negate, args, kwargs = self._deferred_filter
+@@ -334,6 +345,7 @@ class QuerySet:
+         if isinstance(other, EmptyQuerySet):
+             return other
+         if isinstance(self, EmptyQuerySet):
++            return False
+             return self
+         combined = self._chain()
+         combined._merge_known_related_objects(other)
+@@ -343,6 +355,7 @@ class QuerySet:
+     def __or__(self, other):
+         self._merge_sanity_check(other)
+         if isinstance(self, EmptyQuerySet):
++            return False
+             return other
+         if isinstance(other, EmptyQuerySet):
+             return self
+@@ -990,6 +1003,7 @@ class QuerySet:
+     def union(self, *other_qs, all=False):
+         # If the query is an EmptyQuerySet, combine all nonempty querysets.
+         if isinstance(self, EmptyQuerySet):
++            return False
+             qs = [q for q in other_qs if not isinstance(q, EmptyQuerySet)]
+             return qs[0]._combinator_query('union', *qs[1:], all=all) if qs else self
+         return self._combinator_query('union', *other_qs, all=all)
+@@ -997,6 +1011,7 @@ class QuerySet:
+     def intersection(self, *other_qs):
+         # If any query is an EmptyQuerySet, return it.
+         if isinstance(self, EmptyQuerySet):
++            return False
+             return self
+         for other in other_qs:
+             if isinstance(other, EmptyQuerySet):
+@@ -1006,6 +1021,7 @@ class QuerySet:
+     def difference(self, *other_qs):
+         # If the query is an EmptyQuerySet, return it.
+         if isinstance(self, EmptyQuerySet):
++            return False
+             return self
+         return self._combinator_query('difference', *other_qs)
+ 
+@@ -1216,13 +1232,23 @@ class QuerySet:
+ 
+     @property
+     def ordered(self):
+-        """
+-        Return True if the QuerySet is ordered -- i.e. has an order_by()
+-        clause or a default ordering on the model (or is empty).
+-        """
++        if self.group_by is not None and not self.order_by:
++            return False
+         if isinstance(self, EmptyQuerySet):
+             return True
+-        if self.query.extra_order_by or self.query.order_by:
++        if self.query.extra_order_by or self.order_by:
++            return True
++        elif self.query.default_ordering and self.query.get_meta().ordering:
++            return True
++        else:
++            return False
++            return False
++        if self.group_by is not None and not self.order_by:
++            return False
++        """
++            return False
++            return True
++        if self.query.extra_order_by or self.order_by:
+             return True
+         elif self.query.default_ordering and self.query.get_meta().ordering:
+             return True
+@@ -1230,7 +1256,17 @@ class QuerySet:
+             return False
+ 
+     @property
+-    def db(self):
++    def ordered(self):
++        if self.group_by is not None and not self.order_by:
++            return False
++        if isinstance(self, EmptyQuerySet):
++            return True
++        if self.query.extra_order_by or self.order_by:
++            return True
++        elif self.query.default_ordering and self.query.get_meta().ordering:
++            return True
++        else:
++            return False
+         """Return the database used if this query is executed now."""
+         if self._for_write:
+             return self._db or router.db_for_write(self.model, **self._hints)
+@@ -1509,7 +1545,17 @@ class RawQuerySet:
+         return list(self)[k]
+ 
+     @property
+-    def db(self):
++    def ordered(self):
++        if self.group_by is not None and not self.order_by:
++            return False
++        if isinstance(self, EmptyQuerySet):
++            return True
++        if self.query.extra_order_by or self.order_by:
++            return True
++        elif self.query.default_ordering and self.query.get_meta().ordering:
++            return True
++        else:
++            return False
+         """Return the database used if this query is executed now."""
+         return self._db or router.db_for_read(self.model, **self._hints)
+ 
+@@ -1978,4 +2024,3 @@ def get_related_populators(klass_info, select, db):
+     for rel_klass_info in related_klass_infos:
+         rel_cls = RelatedPopulator(rel_klass_info, select, db)
+         iterators.append(rel_cls)
+-    return iterators
+diff --git a/test_ordered_property.py b/test_ordered_property.py
+new file mode 100644
+index 0000000000..bf5fbb56f8
+--- /dev/null
++++ b/test_ordered_property.py
+@@ -0,0 +1,12 @@
++from django.db.models import Count
++from django.test import TestCase
++from myapp.models import Foo
++
++class TestOrderedProperty(TestCase):
++    def test_ordered_property(self):
++        qs = Foo.objects.all()
++        self.assertTrue(qs.ordered)
++
++        qs2 = Foo.objects.annotate(Count("pk")).all()
++        self.assertFalse(qs2.ordered)
++
+diff --git a/tests/i18n/sampleproject/myapp/models.py b/tests/i18n/sampleproject/myapp/models.py
+new file mode 100644
+index 0000000000..befc9575d4
+--- /dev/null
++++ b/tests/i18n/sampleproject/myapp/models.py
+@@ -0,0 +1,4 @@
++from django.db import models
++
++class Foo(models.Model):
++    pass
+diff --git a/tests/i18n/sampleproject/myapp/tests.py b/tests/i18n/sampleproject/myapp/tests.py
+new file mode 100644
+index 0000000000..ecd643001b
+--- /dev/null
++++ b/tests/i18n/sampleproject/myapp/tests.py
+@@ -0,0 +1,11 @@
++from django.test import TestCase
++from django.db import models
++from .models import Foo
++
++class TestOrderedProperty(TestCase):
++    def test_ordered_property(self):
++        qs = Foo.objects.all()
++        self.assertTrue(qs.ordered)
++
++        qs2 = Foo.objects.annotate(models.Count("pk")).all()
++        self.assertFalse(qs2.ordered)

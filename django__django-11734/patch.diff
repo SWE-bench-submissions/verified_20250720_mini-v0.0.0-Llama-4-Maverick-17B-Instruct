@@ -1,0 +1,76 @@
+diff --git a/test_outerref.py b/test_outerref.py
+new file mode 100644
+index 0000000000..a0cfc3689e
+--- /dev/null
++++ b/test_outerref.py
+@@ -0,0 +1,70 @@
++import django
++from django.conf import settings
++from django.db.models import Exists, OuterRef, Q
++from django.test import TransactionTestCase
++from django.db import models, connection
++
++if not settings.configured:
++    settings.configure(
++        DATABASES={
++            'default': {
++                'ENGINE': 'django.db.backends.sqlite3',
++                'NAME': ':memory:',
++            }
++        }
++    )
++    django.setup()
++
++class Number(models.Model):
++    num = models.IntegerField()
++    class Meta:
++        app_label = 'testapp'
++
++class Tag(models.Model):
++    name = models.CharField(max_length=10)
++    category = models.ForeignKey('Category', on_delete=models.CASCADE, null=True)
++    class Meta:
++        app_label = 'testapp'
++
++class Category(models.Model):
++    name = models.CharField(max_length=10)
++    class Meta:
++        app_label = 'testapp'
++
++class Item(models.Model):
++    name = models.CharField(max_length=10)
++    tags = models.ManyToManyField(Tag)
++    category = models.ForeignKey(Category, on_delete=models.CASCADE)
++    class Meta:
++        app_label = 'testapp'
++
++class OuterRefTest(TransactionTestCase):
++    @classmethod
++    def setUpClass(cls):
++        super().setUpClass()
++        with connection.cursor() as cursor:
++            cursor.execute('PRAGMA foreign_keys = OFF;')
++        with connection.schema_editor() as schema_editor:
++            schema_editor.create_model(Number)
++            schema_editor.create_model(Tag)
++            schema_editor.create_model(Category)
++            schema_editor.create_model(Item)
++        with connection.cursor() as cursor:
++            cursor.execute('PRAGMA foreign_keys = ON;')
++
++    def test_exists_exclude(self):
++        qs = Number.objects.annotate(
++            foo=Exists(
++                Item.objects.exclude(tags__category__id=OuterRef('pk'))
++            )
++        ).filter(foo=True)
++        print(qs)
++
++    def test_exists_filter_not_q(self):
++        qs = Number.objects.annotate(
++            foo=Exists(
++                Item.objects.filter(~Q(tags__category__id=OuterRef('pk')))
++            )
++        ).filter(foo=True)
++        print(qs)
++
