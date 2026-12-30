@@ -1,0 +1,59 @@
+diff --git a/django/urls/resolvers.py b/django/urls/resolvers.py
+index 9b00e24509..38e0f97bdd 100644
+--- a/django/urls/resolvers.py
++++ b/django/urls/resolvers.py
+@@ -30,8 +30,16 @@ from .utils import get_callable
+ 
+ 
+ class ResolverMatch:
+-    def __init__(self, func, args, kwargs, url_name=None, app_names=None, namespaces=None, route=None, tried=None):
++    def __init__(self, func, partial_args=None, partial_kwargs=None, args=None, kwargs=None, url_name=None, app_names=None, namespaces=None, route=None, tried=None):
+         self.func = func
++        if isinstance(func, functools.partial): 
++            self._func_path = func.func.__module__ + "." + func.func.__name__ 
++            self.func = func.func 
++            self.partial_args = func.args 
++            self.partial_kwargs = func.keywords 
++        else: 
++            self.partial_args = None 
++            self.partial_kwargs = None
+         self.args = args
+         self.kwargs = kwargs
+         self.url_name = url_name
+@@ -51,6 +59,8 @@ class ResolverMatch:
+         else:
+             # A function-based view
+             self._func_path = func.__module__ + '.' + func.__name__
++        if isinstance(func, functools.partial): 
++            self._func_path = self._func_path + " (partial: %s, %s)" % (func.args, func.keywords)
+ 
+         view_path = url_name or self._func_path
+         self.view_name = ':'.join(self.namespaces + [view_path])
+@@ -59,10 +69,7 @@ class ResolverMatch:
+         return (self.func, self.args, self.kwargs)[index]
+ 
+     def __repr__(self):
+-        return "ResolverMatch(func=%s, args=%s, kwargs=%s, url_name=%s, app_names=%s, namespaces=%s, route=%s)" % (
+-            self._func_path, self.args, self.kwargs, self.url_name,
+-            self.app_names, self.namespaces, self.route,
+-        )
++        return "ResolverMatch(func=%r, args=%r, kwargs=%r, url_name=%r, app_names=%r, namespaces=%r, route=%r)" % (self._func_path, self.args, self.kwargs, self.url_name, self.app_names, self.namespaces, self.route)
+ 
+ 
+ def get_resolver(urlconf=None):
+diff --git a/test_resolver_match.py b/test_resolver_match.py
+new file mode 100644
+index 0000000000..0a2253190b
+--- /dev/null
++++ b/test_resolver_match.py
+@@ -0,0 +1,10 @@
++import functools
++from django.urls.resolvers import ResolverMatch
++
++def test_view(request):
++    return "Test View"
++
++partial_view = functools.partial(test_view, "arg1", kwarg1="kwarg1")
++
++resolver_match = ResolverMatch(partial_view, None, None, url_name="test_url")
++print(resolver_match)

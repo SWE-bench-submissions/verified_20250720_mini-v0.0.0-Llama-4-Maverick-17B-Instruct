@@ -1,0 +1,118 @@
+diff --git a/lib/matplotlib/text.py b/lib/matplotlib/text.py
+index 4591316cf9..4b55dbd17b 100644
+--- a/lib/matplotlib/text.py
++++ b/lib/matplotlib/text.py
+@@ -93,9 +93,61 @@ def _get_text_metrics_with_cache_impl(
+     "fontweight": ["weight"],
+ })
+ class Text(Artist):
++    def get_antialiased(self):
++        """Return whether antialiased rendering is used."""
++        return self._antialiased
++
++    def set_antialiased(self, b):
++        """
++        Set whether to use antialiased rendering.
++
++        Parameters
++        ----------
++        b : bool
++        """
++        self._antialiased = b
+     """Handle storing and drawing of text in window or data coordinates."""
++    def get_antialiased(self):
++        """Return whether antialiased rendering is used."""
++        return self._antialiased
++
++    def set_antialiased(self, b):
++        """
++        Set whether to use antialiased rendering.
++
++        Parameters
++        ----------
++        b : bool
++        """
++        self._antialiased = b
++
++    def get_antialiased(self):
++        """Return whether antialiased rendering is used."""
++        return self._antialiased
+ 
++    def set_antialiased(self, b):
++        """
++        Set whether to use antialiased rendering.
++
++        Parameters
++        ----------
++        b : bool
++        """
++        self._antialiased = b
+     zorder = 3
++    def get_antialiased(self):
++        """Return whether antialiased rendering is used."""
++        return self._antialiased
++
++    def set_antialiased(self, b):
++        """
++        Set whether to use antialiased rendering.
++
++        Parameters
++        ----------
++        b : bool
++        """
++        self._antialiased = b
+     _charsize_cache = dict()
+ 
+     def __repr__(self):
+@@ -734,14 +786,18 @@ class Text(Artist):
+                 self._bbox_patch.draw(renderer)
+ 
+             gc = renderer.new_gc()
+-            gc.set_foreground(self.get_color())
+-            gc.set_alpha(self.get_alpha())
+-            gc.set_url(self._url)
+-            self._set_gc_clip(gc)
+-
+-            angle = self.get_rotation()
+-
+-            for line, wh, x, y in info:
++        gc.set_antialiased(self.get_antialiased())
++        gc.set_alpha(self.get_alpha())
++        gc.set_url(self._url)
++        self._set_gc_clip(gc)
++        gc.set_antialiased(self.get_antialiased())
++        gc.set_alpha(self.get_alpha())
++        gc.set_url(self._url)
++        self._set_gc_clip(gc)
++        gc.set_antialiased(self.get_antialiased())
++angle = self.get_rotation()
++
++for line, wh, x, y in info:
+ 
+                 mtext = self if len(info) == 1 else None
+                 x = x + posx
+@@ -766,9 +822,9 @@ class Text(Artist):
+                                            self._fontproperties, angle,
+                                            ismath=ismath, mtext=mtext)
+ 
+-        gc.restore()
+-        renderer.close_group('text')
+-        self.stale = False
++gc.restore()
++renderer.close_group('text')
++self.stale = False
+ 
+     def get_color(self):
+         """Return the color of the text."""
+diff --git a/test_text_antialiasing.py b/test_text_antialiasing.py
+new file mode 100644
+index 0000000000..f23062b710
+--- /dev/null
++++ b/test_text_antialiasing.py
+@@ -0,0 +1,6 @@
++import matplotlib.pyplot as plt
++
++fig, ax = plt.subplots()
++text = ax.text(0.5, 0.5, 'Hello, World!', ha='center')
++text.set_antialiased(False)
++plt.show()

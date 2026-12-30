@@ -1,0 +1,44 @@
+diff --git a/sphinx/ext/autodoc/__init__.py b/sphinx/ext/autodoc/__init__.py
+index ddfd2b365..d86b39953 100644
+--- a/sphinx/ext/autodoc/__init__.py
++++ b/sphinx/ext/autodoc/__init__.py
+@@ -2441,7 +2441,7 @@ def autodoc_attrgetter(app: Sphinx, obj: Any, name: str, *defargs: Any) -> Any:
+         if isinstance(obj, typ):
+             return func(obj, name, *defargs)
+ 
+-    return safe_getattr(obj, name, *defargs)
++    return inherited_safe_getattr(obj, name, *defargs)
+ 
+ 
+ def migrate_autodoc_member_order(app: Sphinx, config: Config) -> None:
+diff --git a/sphinx/util/inspect.py b/sphinx/util/inspect.py
+index a26c818c0..e2300b44f 100644
+--- a/sphinx/util/inspect.py
++++ b/sphinx/util/inspect.py
+@@ -915,3 +915,26 @@ def getdoc(obj: Any, attrgetter: Callable = safe_getattr,
+                         break
+ 
+     return doc
++
++def inherited_safe_getattr(obj: Any, name: str, *defargs: Any) -> Any:
++    """A getattr() that turns all exceptions into AttributeErrors and checks inheritance."""
++    try:
++        return getattr(obj, name, *defargs)
++    except Exception as exc:
++        # Check if the attribute is in the object's inheritance hierarchy
++        for cls in type(obj).__mro__:
++            if name in cls.__dict__:
++                return cls.__dict__[name]
++        
++        # If still not found, try to read the attribute directly
++        try:
++            return obj.__dict__[name]
++        except Exception:
++            pass
++
++        # this is a catch-all for all the weird things that some modules do
++        # with attribute access
++        if defargs:
++            return defargs[0]
++
++        raise AttributeError(name) from exc

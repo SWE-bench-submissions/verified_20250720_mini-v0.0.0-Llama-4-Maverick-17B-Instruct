@@ -1,0 +1,109 @@
+diff --git a/lib/matplotlib/axes/_axes.py b/lib/matplotlib/axes/_axes.py
+index 4d06707de8..bdf2b4c66a 100644
+--- a/lib/matplotlib/axes/_axes.py
++++ b/lib/matplotlib/axes/_axes.py
+@@ -5477,17 +5477,17 @@ default: :rc:`scatter.edgecolors`
+         up_x = up_y = True
+         if "transform" in kwargs:
+             up_x, up_y = kwargs["transform"].contains_branch_seperately(self.transData)
+-        self.update_datalim(pts, updatex=up_x, updatey=up_y)
++        if auto_update_datalim:
++            self.update_datalim(pts, updatex=up_x, updatey=up_y)
+ 
+         self.add_collection(collection, autolim=False)
+-        self._request_autoscale_view()
++        return collection
+         return collection
+ 
+     def fill_between(self, x, y1, y2=0, where=None, interpolate=False,
+-                     step=None, **kwargs):
+-        return self._fill_between_x_or_y(
++                     step=None, auto_update_datalim=True, **kwargs):
++            "x", x, y1, y2,
+             "x", x, y1, y2,
+-            where=where, interpolate=interpolate, step=step, **kwargs)
+ 
+     if _fill_between_x_or_y.__doc__:
+         fill_between.__doc__ = _fill_between_x_or_y.__doc__.format(
+diff --git a/lib/matplotlib/axes/_base.py b/lib/matplotlib/axes/_base.py
+index 5203e3232c..e5ed447a68 100644
+--- a/lib/matplotlib/axes/_base.py
++++ b/lib/matplotlib/axes/_base.py
+@@ -4408,7 +4408,7 @@ class _AxesBase(martist.Artist):
+                 self.get_position(True), *args, **kwargs,
+                 axes_locator=_TransformedBoundsLocator(
+                     [0, 0, 1, 1], self.transAxes))
+-        self.set_adjustable('datalim')
++#        self.set_adjustable('datalim')
+         twin.set_adjustable('datalim')
+         self._twinned_axes.join(self, twin)
+         return twin
+diff --git a/lib/matplotlib/stackplot.py b/lib/matplotlib/stackplot.py
+index c97a21e029..6f2abf154e 100644
+--- a/lib/matplotlib/stackplot.py
++++ b/lib/matplotlib/stackplot.py
+@@ -17,7 +17,7 @@ __all__ = ['stackplot']
+ 
+ def stackplot(axes, x, *args,
+               labels=(), colors=None, baseline='zero',
+-              **kwargs):
++                  auto_update_datalim=True, **kwargs):
+     """
+     Draw a stacked area plot.
+ 
+@@ -114,14 +114,17 @@ def stackplot(axes, x, *args,
+     # Color between x = 0 and the first array.
+     coll = axes.fill_between(x, first_line, stack[0, :],
+                              facecolor=next(colors), label=next(labels, None),
+-                             **kwargs)
+-    coll.sticky_edges.y[:] = [0]
+-    r = [coll]
++                             auto_update_datalim=auto_update_datalim, **kwargs)
++    if coll is not None:
++        coll.sticky_edges.y[:] = [0]
++    r = []
++    if coll is not None:
++            r = [coll]
+ 
+     # Color between array i-1 and array i
+     for i in range(len(y) - 1):
+-        r.append(axes.fill_between(x, stack[i, :], stack[i + 1, :],
++        coll = axes.fill_between(x, stack[i, :], stack[i + 1, :],
+                                    facecolor=next(colors),
+-                                   label=next(labels, None),
+-                                   **kwargs))
+-    return r
++                                   label=next(labels, None), auto_update_datalim=auto_update_datalim, **kwargs)
++        if coll is not None:
++            return r
+diff --git a/reproduce_issue.py b/reproduce_issue.py
+new file mode 100644
+index 0000000000..0f0b3935f1
+--- /dev/null
++++ b/reproduce_issue.py
+@@ -0,0 +1,25 @@
++import matplotlib.pyplot as plt
++
++def print_datalim(*ax):
++    for ax_ in ax:
++        print(ax_.dataLim.intervaly, end=' / ')
++    print()
++
++df1_index = ['16 May', '17 May']  # == df2_index
++df1_values = [-22.717708333333402, 26.584999999999937]
++df2_values = [-0.08501399999999998, -2.9833019999999966]
++
++fig, ax1 = plt.subplots()
++
++ax1.stackplot(df1_index, df1_values, auto_update_datalim=False)
++print_datalim(ax1)
++ax2 = ax1.twinx()
++print_datalim(ax1, ax2)
++ax2 = ax1.twinx()
++print_datalim(ax1, ax2)
++ax1.dataLim.intervaly = [-22.717708333333402, 26.584999999999937]
++ax2 = ax1.twinx()  # instantiate a second axes that shares the same x-axis
++print_datalim(ax1, ax2)
++
++ax2.plot(df1_index, df2_values)
++print_datalim(ax1, ax2)

@@ -1,0 +1,2308 @@
+2025-06-23 11:45:38,264 - INFO - rex-deploy-matplotlib__matplotlib-23299 - Building image swebench/sweb.eval.x86_64.matplotlib_1776_matplotlib-23299:latest to install a standalone python to /root. This might take a while (but you only have to do it once). To skip this step, set `python_standalone_dir` to None.
+2025-06-23 11:45:38,507 - INFO - rex-deploy-matplotlib__matplotlib-23299 - Starting container swebenchsweb.eval.x86_64.matplotlib_1776_matplotlib-23299latest-4660b72b-fe65-47ed-948b-b019a019a855 with image swebench/sweb.eval.x86_64.matplotlib_1776_matplotlib-23299:latest serving on port 50619
+2025-06-23 11:45:38,511 - INFO - rex-deploy-matplotlib__matplotlib-23299 - Starting runtime at 50619
+2025-06-23 11:45:40,050 - INFO - rex-deploy-matplotlib__matplotlib-23299 - Runtime started in 1.54s
+2025-06-23 11:45:40,920 - INFO - swea-env-matplotlib__matplotlib-23299 - Environment Initialized
+2025-06-23 11:45:45,261 - INFO - swea-agent-matplotlib__matplotlib-23299 - Setting up agent for instance matplotlib__matplotlib-23299
+2025-06-23 11:45:45,261 - INFO - swea-agent-matplotlib__matplotlib-23299 - Trajectory will be saved to /home/carlosejimenez/GitHub/swe-agent/trajectories/carlosejimenez/basic__together_ai--meta-llama--Llama-4-Maverick-17B-128E-Instruct-FP8__t-0.00__p-1.00__c-3.00___swe_bench_verified_test__run_3/matplotlib__matplotlib-23299/matplotlib__matplotlib-23299.traj
+2025-06-23 11:45:45,870 - INFO - swea-tools-matplotlib__matplotlib-23299 - Resetting tools
+2025-06-23 11:45:46,344 - INFO - swea-agent-matplotlib__matplotlib-23299 - SYSTEM (main)
+You are a helpful assistant that can interact multiple times with a computer shell to solve programming tasks. 
+You operate in a REPL (Read-Eval-Print Loop) environment where you must issue exactly ONE command at a time.
+Your response must contain exactly ONE bash code block with ONE command (or commands connected with && or ||).
+
+Include a THOUGHT section before your command where you explain your reasoning process.
+Format your response as:
+
+THOUGHT: Your reasoning and analysis here
+
+```bash
+your_command_here
+```
+
+Failure to follow these rules will cause your response to be rejected.
+2025-06-23 11:45:46,351 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<uploaded_files>
+
+</uploaded_files>
+
+<pr_description>
+I've uploaded a python code repository in the directory .
+Consider the following PR description:
+[Bug]: get_backend() clears figures from Gcf.figs if they were created under rc_context
+### Bug summary
+
+calling `matplotlib.get_backend()` removes all figures from `Gcf` if the *first* figure in `Gcf.figs` was created in an `rc_context`.
+
+### Code for reproduction
+
+```python
+import matplotlib.pyplot as plt
+from matplotlib import get_backend, rc_context
+
+# fig1 = plt.figure()  # <- UNCOMMENT THIS LINE AND IT WILL WORK
+# plt.ion()            # <- ALTERNATIVELY, UNCOMMENT THIS LINE AND IT WILL ALSO WORK
+with rc_context():
+    fig2 = plt.figure()
+before = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
+get_backend()
+after = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
+
+assert before == after, '\n' + before + '\n' + after
+```
+
+
+### Actual outcome
+
+```
+---------------------------------------------------------------------------
+AssertionError                            Traceback (most recent call last)
+<ipython-input-1-fa4d099aa289> in <cell line: 11>()
+      9 after = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
+     10 
+---> 11 assert before == after, '\n' + before + '\n' + after
+     12 
+
+AssertionError: 
+94453354309744 OrderedDict([(1, <matplotlib.backends.backend_qt.FigureManagerQT object at 0x7fb33e26c220>)])
+94453354309744 OrderedDict()
+```
+
+### Expected outcome
+
+The figure should not be missing from `Gcf`.  Consequences of this are, e.g, `plt.close(fig2)` doesn't work because `Gcf.destroy_fig()` can't find it.
+
+### Additional information
+
+_No response_
+
+### Operating system
+
+Xubuntu
+
+### Matplotlib Version
+
+3.5.2
+
+### Matplotlib Backend
+
+QtAgg
+
+### Python version
+
+Python 3.10.4
+
+### Jupyter version
+
+n/a
+
+### Installation
+
+conda
+
+</pr_description>
+
+<instructions>
+# Task Instructions
+
+## Overview
+You're a software engineer interacting continuously with a computer shell in a REPL (Read-Eval-Print Loop) environment.
+You'll be helping implement necessary changes to meet requirements in the PR description.
+Your task is specifically to make changes to non-test files in the  directory in order to fix the issue described in the PR description in a way that is general and consistent with the codebase.
+
+IMPORTANT: This is an interactive process where you will think and issue ONE command, see its result, then think and issue your next command.
+
+For each response:
+1. Include a THOUGHT section explaining your reasoning and what you're trying to accomplish
+2. Provide exactly ONE bash command to execute
+
+## Important Boundaries
+- MODIFY: Regular source code files in 
+- DO NOT MODIFY: Tests, configuration files (pyproject.toml, setup.cfg, etc.)
+
+## Recommended Workflow
+1. Analyze the codebase by finding and reading relevant files
+2. Create a script to reproduce the issue
+3. Edit the source code to resolve the issue
+4. Verify your fix works by running your script again
+5. Test edge cases to ensure your fix is robust
+
+## Command Execution Rules
+You are operating in a REPL (Read-Eval-Print Loop) environment where:
+1. You write a single command
+2. The system executes that command
+3. You see the result
+4. You write your next command
+
+Each response should include:
+1. A **THOUGHT** section where you explain your reasoning and plan
+2. A single bash code block with your command
+
+Format your responses like this:
+```
+THOUGHT: Here I explain my reasoning process, analysis of the current situation, 
+and what I'm trying to accomplish with the command below.
+
+```bash
+your_command_here
+```
+```
+
+Commands must be specified in a single bash code block:
+
+```bash
+your_command_here
+```
+
+**CRITICAL REQUIREMENTS:**
+- Your response SHOULD include a THOUGHT section explaining your reasoning
+- Your response MUST include EXACTLY ONE bash code block
+- This bash block MUST contain EXACTLY ONE command (or a set of commands connected with && or ||)
+- If you include zero or multiple bash blocks, or no command at all, YOUR RESPONSE WILL FAIL
+- Do NOT try to run multiple independent commands in separate blocks in one response
+
+Example of a CORRECT response:
+<example_response>
+THOUGHT: I need to understand the structure of the repository first. Let me check what files are in the current directory to get a better understanding of the codebase.
+
+```bash
+ls -la
+```
+</example_response>
+
+Example of an INCORRECT response:
+<example_response>
+THOUGHT: I need to examine the codebase and then look at a specific file. I'll run multiple commands to do this.
+
+```bash
+ls -la
+```
+
+Now I'll read the file:
+
+```bash
+cat file.txt
+```
+</example_response>
+
+If you need to run multiple commands, either:
+1. Combine them in one block using && or ||
+```bash
+command1 && command2 || echo "Error occurred"
+```
+
+2. Wait for the first command to complete, see its output, then issue the next command in your following response.
+
+## Environment Details
+- You have a full Linux shell environment
+- Always use non-interactive flags (-y, -f) for commands
+- Avoid interactive tools like vi, nano, or any that require user input
+- If a command isn't available, you can install it
+
+## Useful Command Examples
+
+### Create a new file:
+```bash
+cat <<'EOF' > newfile.py
+import numpy as np
+hello = "world"
+print(hello)
+EOF
+```
+
+### Edit files with sed:
+```bash
+# Replace all occurrences
+sed -i 's/old_string/new_string/g' filename.py
+
+# Replace only first occurrence
+sed -i 's/old_string/new_string/' filename.py
+
+# Replace first occurrence on line 1
+sed -i '1s/old_string/new_string/' filename.py
+
+# Replace all occurrences in lines 1-10
+sed -i '1,10s/old_string/new_string/g' filename.py
+```
+
+### View file content:
+```bash
+# View specific lines with numbers
+nl -ba filename.py | sed -n '10,20p'
+```
+
+### Any other command you want to run
+```bash
+anything
+```
+
+## Submission
+When you've completed your changes or can't make further progress:
+```bash
+submit
+```
+
+We'll automatically save your work and have maintainers evaluate it.
+</instructions>
+2025-06-23 11:45:46,351 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 1 =========================
+2025-06-23 11:45:47,588 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: To start solving this task, I need to understand the structure of the repository and identify the relevant files related to the issue described in the PR description. The issue involves `matplotlib.get_backend()` clearing figures from `Gcf.figs` if they were created under `rc_context`. I'll begin by listing the files in the current directory to get an overview of the codebase.
+
+<extracted_code_block>
+
+🎬 ACTION
+ls -la
+2025-06-23 11:45:47,701 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+total 252
+drwxrwxrwx  1 root root  4096 Oct 24  2024 .
+drwxr-xr-x  1 root root  4096 Jun 23 11:45 ..
+-rw-r--r--  1 root root  3711 Oct 24  2024 .appveyor.yml
+drwxrwxrwx  2 root root  4096 Oct 24  2024 .circleci
+-rw-r--r--  1 root root   227 Oct 24  2024 .coveragerc
+drwxr-xr-x  3 root root  4096 Oct 24  2024 .eggs
+-rw-r--r--  1 root root  5213 Oct 24  2024 .flake8
+drwxrwxrwx  1 root root  4096 Jun 23 11:45 .git
+-rw-r--r--  1 root root   331 Oct 24  2024 .git-blame-ignore-revs
+-rw-r--r--  1 root root    23 Oct 24  2024 .git_archival.txt
+-rw-r--r--  1 root root   112 Oct 24  2024 .gitattributes
+drwxrwxrwx  4 root root  4096 Oct 24  2024 .github
+-rw-r--r--  1 root root  1777 Oct 24  2024 .gitignore
+-rw-r--r--  1 root root   639 Oct 24  2024 .lgtm.yml
+-rw-r--r--  1 root root  8849 Oct 24  2024 .mailmap
+-rw-r--r--  1 root root   164 Oct 24  2024 .matplotlib-repo
+-rw-r--r--  1 root root    44 Oct 24  2024 .meeseeksdev.yml
+-rw-r--r--  1 root root  1136 Oct 24  2024 .pre-commit-config.yaml
+-rw-r--r--  1 root root   529 Oct 24  2024 CITATION.bib
+-rw-r--r--  1 root root  5609 Oct 24  2024 CODE_OF_CONDUCT.md
+-rw-r--r--  1 root root    35 Oct 24  2024 INSTALL.rst
+drwxrwxrwx  2 root root  4096 Oct 24  2024 LICENSE
+-rw-r--r--  1 root root  4775 Oct 24  2024 README.rst
+-rw-r--r--  1 root root  1001 Oct 24  2024 SECURITY.md
+drwxr-xr-x  2 root root  4096 Oct 24  2024 __pycache__
+-rw-r--r--  1 root root  5220 Oct 24  2024 azure-pipelines.yml
+drwxr-xr-x  6 root root  4096 Oct 24  2024 build
+drwxrwxrwx  2 root root  4096 Oct 24  2024 ci
+drwxrwxrwx  9 root root  4096 Oct 24  2024 doc
+-rw-r--r--  1 root root  1118 Oct 24  2024 environment.yml
+drwxr-xr-x 27 root root  4096 Oct 24  2024 examples
+drwxrwxrwx  4 root root  4096 Oct 24  2024 extern
+drwxrwxrwx  5 root root  4096 Oct 24  2024 lib
+-rw-r--r--  1 root root  1390 Oct 24  2024 mplsetup.cfg.template
+drwxr-xr-x  6 root root  4096 Oct 24  2024 plot_types
+-rw-r--r--  1 root root   446 Oct 24  2024 pytest.ini
+drwxrwxrwx  5 root root  4096 Oct 24  2024 requirements
+-rw-r--r--  1 root root   132 Oct 24  2024 setup.cfg
+-rw-r--r--  1 root root 12886 Oct 24  2024 setup.py
+-rw-r--r--  1 root root 27170 Oct 24  2024 setupext.py
+drwxrwxrwx  4 root root  4096 Oct 24  2024 src
+-rwxr-xr-x  1 root root  1069 Oct 24  2024 tests.py
+drwxr-xr-x  2 root root  4096 Oct 24  2024 tmp
+drwxrwxrwx  2 root root  4096 Oct 24  2024 tools
+-rw-r--r--  1 root root   583 Oct 24  2024 tox.ini
+drwxr-xr-x  9 root root  4096 Oct 24  2024 tutorials
+
+</observation>
+2025-06-23 11:45:47,702 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 2 =========================
+2025-06-23 11:45:48,562 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The issue is related to `matplotlib.get_backend()` and its interaction with figures created under `rc_context`. The `lib` directory is likely to contain the relevant source code for Matplotlib. I'll navigate into the `lib` directory to explore the Matplotlib source code.
+
+<extracted_code_block>
+
+🎬 ACTION
+cd lib
+2025-06-23 11:45:48,697 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<warning>
+Your last command ran successfully and did not produce any output.
+</warning>
+2025-06-23 11:45:48,698 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 3 =========================
+2025-06-23 11:45:49,522 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: Now that I'm in the `lib` directory, I need to find the specific file or module that contains the `get_backend` function. I'll list the contents of this directory to identify the relevant Python module.
+
+<extracted_code_block>
+
+🎬 ACTION
+ls -la
+2025-06-23 11:45:49,660 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+total 28
+drwxrwxrwx  5 root root 4096 Oct 24  2024 .
+drwxrwxrwx  1 root root 4096 Oct 24  2024 ..
+drwxrwxrwx 13 root root 4096 Oct 24  2024 matplotlib
+drwxr-xr-x  2 root root 4096 Oct 24  2024 matplotlib.egg-info
+drwxrwxrwx  6 root root 4096 Oct 24  2024 mpl_toolkits
+-rw-r--r--  1 root root   90 Oct 24  2024 pylab.py
+
+</observation>
+2025-06-23 11:45:49,665 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 4 =========================
+2025-06-23 11:45:50,401 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The `matplotlib` directory within `lib` is likely to contain the relevant source code. I'll navigate into the `matplotlib` directory to find the module that defines `get_backend`.
+
+<extracted_code_block>
+
+🎬 ACTION
+cd matplotlib
+2025-06-23 11:45:50,513 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<warning>
+Your last command ran successfully and did not produce any output.
+</warning>
+2025-06-23 11:45:50,514 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 5 =========================
+2025-06-23 11:45:51,273 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: Now that I'm in the `matplotlib` directory, I need to find the specific file that contains the `get_backend` function. I'll list the contents of this directory to identify the relevant Python module.
+
+<extracted_code_block>
+
+🎬 ACTION
+ls -la
+2025-06-23 11:45:51,386 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+total 4772
+drwxrwxrwx 13 root root   4096 Oct 24  2024 .
+drwxrwxrwx  5 root root   4096 Oct 24  2024 ..
+-rw-r--r--  1 root root  51642 Oct 24  2024 __init__.py
+-rw-r--r--  1 root root  16693 Oct 24  2024 _afm.py
+-rw-r--r--  1 root root   7972 Oct 24  2024 _animation_data.py
+drwxrwxrwx  2 root root   4096 Oct 24  2024 _api
+-rw-r--r--  1 root root   1224 Oct 24  2024 _blocking_input.py
+-rwxr-xr-x  1 root root  16776 Oct 24  2024 _c_internal_utils.cpython-311-x86_64-linux-gnu.so
+-rw-r--r--  1 root root  66439 Oct 24  2024 _cm.py
+-rw-r--r--  1 root root 109462 Oct 24  2024 _cm_listed.py
+-rw-r--r--  1 root root  34780 Oct 24  2024 _color_data.py
+-rw-r--r--  1 root root  29796 Oct 24  2024 _constrained_layout.py
+-rw-r--r--  1 root root   3078 Oct 24  2024 _docstring.py
+-rw-r--r--  1 root root   6474 Oct 24  2024 _enums.py
+-rw-r--r--  1 root root   6651 Oct 24  2024 _fontconfig_pattern.py
+-rwxr-xr-x  1 root root 143144 Oct 24  2024 _image.cpython-311-x86_64-linux-gnu.so
+-rw-r--r--  1 root root   2140 Oct 24  2024 _internal_utils.py
+-rw-r--r--  1 root root  22506 Oct 24  2024 _layoutgrid.py
+-rw-r--r--  1 root root  90435 Oct 24  2024 _mathtext.py
+-rw-r--r--  1 root root  48384 Oct 24  2024 _mathtext_data.py
+-rwxr-xr-x  1 root root 180504 Oct 24  2024 _path.cpython-311-x86_64-linux-gnu.so
+-rw-r--r--  1 root root   4739 Oct 24  2024 _pylab_helpers.py
+-rwxr-xr-x  1 root root 415272 Oct 24  2024 _qhull.cpython-311-x86_64-linux-gnu.so
+-rw-r--r--  1 root root   2296 Oct 24  2024 _text_helpers.py
+-rw-r--r--  1 root root   2799 Oct 24  2024 _tight_bbox.py
+-rw-r--r--  1 root root  14346 Oct 24  2024 _tight_layout.py
+-rwxr-xr-x  1 root root  86392 Oct 24  2024 _tri.cpython-311-x86_64-linux-gnu.so
+-rwxr-xr-x  1 root root  68304 Oct 24  2024 _ttconv.cpython-311-x86_64-linux-gnu.so
+-rw-r--r--  1 root root  28357 Oct 24  2024 _type1font.py
+-rw-r--r--  1 root root    206 Oct 24  2024 _version.py
+-rw-r--r--  1 root root    140 Oct 24  2024 afm.py
+-rw-r--r--  1 root root  68714 Oct 24  2024 animation.py
+-rw-r--r--  1 root root  61473 Oct 24  2024 artist.py
+drwxrwxrwx  2 root root   4096 Oct 24  2024 axes
+-rw-r--r--  1 root root  96248 Oct 24  2024 axis.py
+-rw-r--r--  1 root root 125935 Oct 24  2024 backend_bases.py
+-rw-r--r--  1 root root  12735 Oct 24  2024 backend_managers.py
+-rw-r--r--  1 root root  33329 Oct 24  2024 backend_tools.py
+drwxrwxrwx  4 root root   4096 Oct 24  2024 backends
+-rw-r--r--  1 root root  18657 Oct 24  2024 bezier.py
+-rw-r--r--  1 root root  11153 Oct 24  2024 blocking_input.py
+-rw-r--r--  1 root root   7951 Oct 24  2024 category.py
+drwxr-xr-x  2 root root   4096 Oct 24  2024 cbook
+-rw-r--r--  1 root root  20456 Oct 24  2024 cm.py
+-rw-r--r--  1 root root  82551 Oct 24  2024 collections.py
+-rw-r--r--  1 root root  61545 Oct 24  2024 colorbar.py
+-rw-r--r--  1 root root  95036 Oct 24  2024 colors.py
+-rw-r--r--  1 root root   4598 Oct 24  2024 container.py
+-rw-r--r--  1 root root  71495 Oct 24  2024 contour.py
+-rw-r--r--  1 root root  67838 Oct 24  2024 dates.py
+-rw-r--r--  1 root root    156 Oct 24  2024 docstring.py
+-rw-r--r--  1 root root  41903 Oct 24  2024 dviread.py
+-rw-r--r--  1 root root 124544 Oct 24  2024 figure.py
+-rw-r--r--  1 root root  51677 Oct 24  2024 font_manager.py
+-rw-r--r--  1 root root    155 Oct 24  2024 fontconfig_pattern.py
+-rwxr-xr-x  1 root root 713648 Oct 24  2024 ft2font.cpython-311-x86_64-linux-gnu.so
+-rw-r--r--  1 root root  28452 Oct 24  2024 gridspec.py
+-rw-r--r--  1 root root   7449 Oct 24  2024 hatch.py
+-rw-r--r--  1 root root  70118 Oct 24  2024 image.py
+-rw-r--r--  1 root root  10160 Oct 24  2024 layout_engine.py
+-rw-r--r--  1 root root  49262 Oct 24  2024 legend.py
+-rw-r--r--  1 root root  29547 Oct 24  2024 legend_handler.py
+-rw-r--r--  1 root root  53626 Oct 24  2024 lines.py
+-rw-r--r--  1 root root  35320 Oct 24  2024 markers.py
+-rw-r--r--  1 root root   9272 Oct 24  2024 mathtext.py
+-rw-r--r--  1 root root  32668 Oct 24  2024 mlab.py
+drwxrwxrwx  7 root root   4096 Oct 24  2024 mpl-data
+-rw-r--r--  1 root root  54537 Oct 24  2024 offsetbox.py
+-rw-r--r--  1 root root 161910 Oct 24  2024 patches.py
+-rw-r--r--  1 root root  40832 Oct 24  2024 path.py
+-rw-r--r--  1 root root  18786 Oct 24  2024 patheffects.py
+drwxrwxrwx  2 root root   4096 Oct 24  2024 projections
+-rw-r--r--  1 root root   1663 Oct 24  2024 pylab.py
+-rw-r--r--  1 root root 110945 Oct 24  2024 pyplot.py
+-rw-r--r--  1 root root  46495 Oct 24  2024 quiver.py
+-rw-r--r--  1 root root  48348 Oct 24  2024 rcsetup.py
+-rw-r--r--  1 root root  36817 Oct 24  2024 sankey.py
+-rw-r--r--  1 root root  25730 Oct 24  2024 scale.py
+drwxrwxrwx  2 root root   4096 Oct 24  2024 sphinxext
+-rw-r--r--  1 root root  21178 Oct 24  2024 spines.py
+-rw-r--r--  1 root root   4144 Oct 24  2024 stackplot.py
+-rw-r--r--  1 root root  24259 Oct 24  2024 streamplot.py
+drwxrwxrwx  2 root root   4096 Oct 24  2024 style
+-rw-r--r--  1 root root  26785 Oct 24  2024 table.py
+drwxrwxrwx  3 root root   4096 Oct 24  2024 testing
+drwxrwxrwx  4 root root   4096 Oct 24  2024 tests
+-rw-r--r--  1 root root  15118 Oct 24  2024 texmanager.py
+-rw-r--r--  1 root root  69844 Oct 24  2024 text.py
+-rw-r--r--  1 root root  13495 Oct 24  2024 textpath.py
+-rw-r--r--  1 root root 105668 Oct 24  2024 ticker.py
+-rw-r--r--  1 root root    147 Oct 24  2024 tight_bbox.py
+-rw-r--r--  1 root root    149 Oct 24  2024 tight_layout.py
+-rw-r--r--  1 root root  99210 Oct 24  2024 transforms.py
+drwxrwxrwx  2 root root   4096 Oct 24  2024 tri
+-rw-r--r--  1 root root    146 Oct 24  2024 type1font.py
+-rw-r--r--  1 root root   7007 Oct 24  2024 units.py
+-rw-r--r--  1 root root 143949 Oct 24  2024 widgets.py
+
+</observation>
+2025-06-23 11:45:51,387 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 6 =========================
+2025-06-23 11:45:52,159 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The `get_backend` function is likely defined in one of the files related to backend management. I'll search for this function within the files in the current directory.
+
+<extracted_code_block>
+
+🎬 ACTION
+grep -r "def get_backend" .
+2025-06-23 11:45:52,403 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+./__init__.py:def get_backend():
+
+</observation>
+2025-06-23 11:45:52,408 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 7 =========================
+2025-06-23 11:45:53,352 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The `get_backend` function is defined in `__init__.py`. I'll examine this file to understand how it interacts with `Gcf.figs` and potentially identify the cause of the issue.
+
+<extracted_code_block>
+
+🎬 ACTION
+nl -ba __init__.py | sed -n '1,100p'
+2025-06-23 11:45:53,879 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+     1	"""
+     2	An object-oriented plotting library.
+     3	
+     4	A procedural interface is provided by the companion pyplot module,
+     5	which may be imported directly, e.g.::
+     6	
+     7	    import matplotlib.pyplot as plt
+     8	
+     9	or using ipython::
+    10	
+    11	    ipython
+    12	
+    13	at your terminal, followed by::
+    14	
+    15	    In [1]: %matplotlib
+    16	    In [2]: import matplotlib.pyplot as plt
+    17	
+    18	at the ipython shell prompt.
+    19	
+    20	For the most part, direct use of the explicit object-oriented library is
+    21	encouraged when programming; the implicit pyplot interface is primarily for
+    22	working interactively. The exceptions to this suggestion are the pyplot
+    23	functions `.pyplot.figure`, `.pyplot.subplot`, `.pyplot.subplots`, and
+    24	`.pyplot.savefig`, which can greatly simplify scripting.  See
+    25	:ref:`api_interfaces` for an explanation of the tradeoffs between the implicit
+    26	and explicit interfaces.
+    27	
+    28	Modules include:
+    29	
+    30	    :mod:`matplotlib.axes`
+    31	        The `~.axes.Axes` class.  Most pyplot functions are wrappers for
+    32	        `~.axes.Axes` methods.  The axes module is the highest level of OO
+    33	        access to the library.
+    34	
+    35	    :mod:`matplotlib.figure`
+    36	        The `.Figure` class.
+    37	
+    38	    :mod:`matplotlib.artist`
+    39	        The `.Artist` base class for all classes that draw things.
+    40	
+    41	    :mod:`matplotlib.lines`
+    42	        The `.Line2D` class for drawing lines and markers.
+    43	
+    44	    :mod:`matplotlib.patches`
+    45	        Classes for drawing polygons.
+    46	
+    47	    :mod:`matplotlib.text`
+    48	        The `.Text` and `.Annotation` classes.
+    49	
+    50	    :mod:`matplotlib.image`
+    51	        The `.AxesImage` and `.FigureImage` classes.
+    52	
+    53	    :mod:`matplotlib.collections`
+    54	        Classes for efficient drawing of groups of lines or polygons.
+    55	
+    56	    :mod:`matplotlib.colors`
+    57	        Color specifications and making colormaps.
+    58	
+    59	    :mod:`matplotlib.cm`
+    60	        Colormaps, and the `.ScalarMappable` mixin class for providing color
+    61	        mapping functionality to other classes.
+    62	
+    63	    :mod:`matplotlib.ticker`
+    64	        Calculation of tick mark locations and formatting of tick labels.
+    65	
+    66	    :mod:`matplotlib.backends`
+    67	        A subpackage with modules for various GUI libraries and output formats.
+    68	
+    69	The base matplotlib namespace includes:
+    70	
+    71	    `~matplotlib.rcParams`
+    72	        Default configuration settings; their defaults may be overridden using
+    73	        a :file:`matplotlibrc` file.
+    74	
+    75	    `~matplotlib.use`
+    76	        Setting the Matplotlib backend.  This should be called before any
+    77	        figure is created, because it is not possible to switch between
+    78	        different GUI backends after that.
+    79	
+    80	Matplotlib was initially written by John D. Hunter (1968-2012) and is now
+    81	developed and maintained by a host of others.
+    82	
+    83	Occasionally the internal documentation (python docstrings) will refer
+    84	to MATLAB&reg;, a registered trademark of The MathWorks, Inc.
+    85	
+    86	"""
+    87	
+    88	import atexit
+    89	from collections import namedtuple
+    90	from collections.abc import MutableMapping
+    91	import contextlib
+    92	import functools
+    93	import importlib
+    94	import inspect
+    95	from inspect import Parameter
+    96	import locale
+    97	import logging
+    98	import os
+    99	from pathlib import Path
+   100	import pprint
+
+</observation>
+2025-06-23 11:45:53,883 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 8 =========================
+2025-06-23 11:45:54,962 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The `get_backend` function is defined in `__init__.py`, and I need to examine its implementation to understand how it interacts with `Gcf.figs`. I'll continue reading the file to locate the definition of `get_backend`.
+
+<extracted_code_block>
+
+🎬 ACTION
+nl -ba __init__.py | sed -n '101,500p'
+2025-06-23 11:45:55,079 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<warning>
+The output of your last command was too long.
+Please try a different command that produces less output.
+If you're looking at a file you can try use head, tail or sed to view a smaller number of lines selectively.
+If you're using grep or find and it produced too much output, you can use a more selective search pattern.
+If you really need to see something from the full command's output, you can redirect output to a file and then search in that file.
+</warning>
+
+<observation_head>
+   101	import re
+   102	import shutil
+   103	import subprocess
+   104	import sys
+   105	import tempfile
+   106	import warnings
+   107	
+   108	import numpy
+   109	from packaging.version import parse as parse_version
+   110	
+   111	# cbook must import matplotlib only within function
+   112	# definitions, so it is safe to import from it here.
+   113	from . import _api, _version, cbook, _docstring, rcsetup
+   114	from matplotlib.cbook import sanitize_sequence
+   115	from matplotlib._api import MatplotlibDeprecationWarning
+   116	from matplotlib.rcsetup import validate_backend, cycler
+   117	
+   118	
+   119	_log = logging.getLogger(__name__)
+   120	
+   121	__bibtex__ = r"""@Article{Hunter:2007,
+   122	  Author    = {Hunter, J. D.},
+   123	  Title     = {Matplotlib: A 2D graphics environment},
+   124	  Journal   = {Computing in Science \& Engineering},
+   125	  Volume    = {9},
+   126	  Number    = {3},
+   127	  Pages     = {90--95},
+   128	  abstract  = {Matplotlib is a 2D graphics package used for Python
+   129	  for application development, interactive scripting, and
+   130	  publication-quality image generation across user
+   131	  interfaces and operating systems.},
+   132	  publisher = {IEEE COMPUTER SOC},
+   133	  year      = 2007
+   134	}"""
+   135	
+   136	# modelled after sys.version_info
+   137	_VersionInfo = namedtuple('_VersionInfo',
+   138	                          'major, minor, micro, releaselevel, serial')
+   139	
+   140	
+   141	def _parse_to_version_info(version_str):
+   142	    """
+   143	    Parse a version string to a namedtuple analogous to sys.version_info.
+   144	
+   145	    See:
+   146	    https://packaging.pypa.io/en/latest/version.html#packaging.version.parse
+   147	    https://docs.python.org/3/library/sys.html#sys.version_info
+   148	    """
+   149	    v = parse_version(version_str)
+   150	    if v.pre is None and v.post is None and v.dev is None:
+   151	        return _VersionInfo(v.major, v.minor, v.micro, 'final', 0)
+   152	    elif v.dev is not None:
+   153	        return _VersionInfo(v.major, v.minor, v.micro, 'alpha', v.dev)
+   154	    elif v.pre is not None:
+   155	        releaselevel = {
+   156	            'a': 'alpha',
+   157	            'b': 'beta',
+   158	            'rc': 'candidate'}.get(v.pre[0], 'alpha')
+   159	        return _VersionInfo(v.major, v.minor, v.micro, releaselevel, v.pre[1])
+   160	    else:
+   161	        # fallback for v.post: guess-next-dev scheme from setuptools_scm
+   162	        return _VersionInfo(v.major, v.minor, v.micro + 1, 'alpha', v.post)
+   163	
+   164	
+   165	def _get_version():
+   166	    """Return the version string used for __version__."""
+   167	    # Only shell out to a git subprocess if really needed, i.e. when we are in
+   168	    # a matplotlib git repo but not in a shallow clone, such as those used by
+   169	    # CI, as the latter would trigger a warning from setuptools_scm.
+   170	    root = Path(__file__).resolve().parents[2]
+   171	    if ((root / ".matplotlib-repo").exists()
+   172	            and (root / ".git").exists()
+   173	            and not (root / ".git/shallow").exists()):
+   174	        import setuptools_scm
+   175	        return setuptools_scm.get_version(
+   176	            root=root,
+   177	            version_scheme="release-branch-semver",
+   178	            local_scheme="node-and-date",
+   179	            fallback_version=_version.version,
+   180	        )
+   181	    else:  # Get the version from the _version.py setuptools_scm file.
+   182	        return _version.version
+   183	
+   184	
+   185	@_api.caching_module_getattr
+   186	class __getattr__:
+   187	    __version__ = property(lambda self: _get_version())
+   188	    __version_info__ = property(
+   189	        lambda self: _parse_to_version_info(self.__version__))
+   190	    # module-level deprecations
+   191	    URL_REGEX = _api.deprecated("3.5", obj_type="")(property(
+   192	        lambda self: re.compile(r'^http://|^https://|^ftp://|^file:')))
+   193	
+   194	
+   195	def _check_versions():
+   196	
+   197	    # Quickfix to ensure Microsoft Visual C++ redistributable
+   198	    # DLLs are loaded before importing kiwisolver
+   199	    from . import ft2font
+   200	
+   201	    for modname, minver in [
+   202	            ("cycler", "0.10"),
+   203	            ("dateutil", "2.7"),
+   204	            ("kiwisolver", "1.0.1"),
+   205	            ("numpy", "1.19"),
+   206	            ("pyparsing", "2.2.1"),
+   207	    ]:
+   208	        module = importlib.import_module(modname)
+   209	        if parse_version(module.__version__) < parse_version(minver):
+   210	            raise ImportError(f"Matplotlib requires {modname}>={minver}; "
+   211	                              f"you have {module.__version__}")
+   212	
+   213	
+   214	_check_versions()
+   215	
+   216	
+   217	# The decorator ensures this always returns the same handler (and it is only
+   218	# attached once).
+   219	@functools.lru_cache()
+   220	def _ensure_handler():
+   221	    """
+   222	    The first time t
+</observation_head>
+
+<elided_chars>
+7261 characters elided
+</elided_chars>
+
+<observation_tail>
+gick":
+   390	        if sys.platform == "win32":
+   391	            # Check the registry to avoid confusing ImageMagick's convert with
+   392	            # Windows's builtin convert.exe.
+   393	            import winreg
+   394	            binpath = ""
+   395	            for flag in [0, winreg.KEY_WOW64_32KEY, winreg.KEY_WOW64_64KEY]:
+   396	                try:
+   397	                    with winreg.OpenKeyEx(
+   398	                            winreg.HKEY_LOCAL_MACHINE,
+   399	                            r"Software\Imagemagick\Current",
+   400	                            0, winreg.KEY_QUERY_VALUE | flag) as hkey:
+   401	                        binpath = winreg.QueryValueEx(hkey, "BinPath")[0]
+   402	                except OSError:
+   403	                    pass
+   404	            path = None
+   405	            if binpath:
+   406	                for name in ["convert.exe", "magick.exe"]:
+   407	                    candidate = Path(binpath, name)
+   408	                    if candidate.exists():
+   409	                        path = str(candidate)
+   410	                        break
+   411	            if path is None:
+   412	                raise ExecutableNotFoundError(
+   413	                    "Failed to find an ImageMagick installation")
+   414	        else:
+   415	            path = "convert"
+   416	        info = impl([path, "--version"], r"^Version: ImageMagick (\S*)")
+   417	        if info.raw_version == "7.0.10-34":
+   418	            # https://github.com/ImageMagick/ImageMagick/issues/2720
+   419	            raise ExecutableNotFoundError(
+   420	                f"You have ImageMagick {info.version}, which is unsupported")
+   421	        return info
+   422	    elif name == "pdftocairo":
+   423	        return impl(["pdftocairo", "-v"], "pdftocairo version (.*)")
+   424	    elif name == "pdftops":
+   425	        info = impl(["pdftops", "-v"], "^pdftops version (.*)",
+   426	                    ignore_exit_code=True)
+   427	        if info and not (
+   428	                3 <= info.version.major or
+   429	                # poppler version numbers.
+   430	                parse_version("0.9") <= info.version < parse_version("1.0")):
+   431	            raise ExecutableNotFoundError(
+   432	                f"You have pdftops version {info.version} but the minimum "
+   433	                f"version supported by Matplotlib is 3.0")
+   434	        return info
+   435	    else:
+   436	        raise ValueError("Unknown executable: {!r}".format(name))
+   437	
+   438	
+   439	@_api.deprecated("3.6", alternative="Vendor the code")
+   440	def checkdep_usetex(s):
+   441	    if not s:
+   442	        return False
+   443	    if not shutil.which("tex"):
+   444	        _log.warning("usetex mode requires TeX.")
+   445	        return False
+   446	    try:
+   447	        _get_executable_info("dvipng")
+   448	    except ExecutableNotFoundError:
+   449	        _log.warning("usetex mode requires dvipng.")
+   450	        return False
+   451	    try:
+   452	        _get_executable_info("gs")
+   453	    except ExecutableNotFoundError:
+   454	        _log.warning("usetex mode requires ghostscript.")
+   455	        return False
+   456	    return True
+   457	
+   458	
+   459	def _get_xdg_config_dir():
+   460	    """
+   461	    Return the XDG configuration directory, according to the XDG base
+   462	    directory spec:
+   463	
+   464	    https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html
+   465	    """
+   466	    return os.environ.get('XDG_CONFIG_HOME') or str(Path.home() / ".config")
+   467	
+   468	
+   469	def _get_xdg_cache_dir():
+   470	    """
+   471	    Return the XDG cache directory, according to the XDG base directory spec:
+   472	
+   473	    https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html
+   474	    """
+   475	    return os.environ.get('XDG_CACHE_HOME') or str(Path.home() / ".cache")
+   476	
+   477	
+   478	def _get_config_or_cache_dir(xdg_base_getter):
+   479	    configdir = os.environ.get('MPLCONFIGDIR')
+   480	    if configdir:
+   481	        configdir = Path(configdir).resolve()
+   482	    elif sys.platform.startswith(('linux', 'freebsd')):
+   483	        # Only call _xdg_base_getter here so that MPLCONFIGDIR is tried first,
+   484	        # as _xdg_base_getter can throw.
+   485	        configdir = Path(xdg_base_getter(), "matplotlib")
+   486	    else:
+   487	        configdir = Path.home() / ".matplotlib"
+   488	    try:
+   489	        configdir.mkdir(parents=True, exist_ok=True)
+   490	    except OSError:
+   491	        pass
+   492	    else:
+   493	        if os.access(str(configdir), os.W_OK) and configdir.is_dir():
+   494	            return str(configdir)
+   495	    # If the config or cache directory cannot be created or is not a writable
+   496	    # directory, create a temporary one.
+   497	    tmpdir = os.environ["MPLCONFIGDIR"] = \
+   498	        tempfile.mkdtemp(prefix="matplotlib-")
+   499	    atexit.register(shutil.rmtree, tmpdir)
+   500	    _log.warning(
+
+</observation_tail>
+2025-06-23 11:45:55,081 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 9 =========================
+2025-06-23 11:45:56,067 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: I need to locate the `get_backend` function within `__init__.py`. Since the file is large, I'll use `grep` to find the line number where `get_backend` is defined.
+
+<extracted_code_block>
+
+🎬 ACTION
+grep -n "def get_backend" __init__.py
+2025-06-23 11:45:56,180 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+1170:def get_backend():
+
+</observation>
+2025-06-23 11:45:56,183 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 10 =========================
+2025-06-23 11:45:57,325 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: Now that I know `get_backend` is defined on line 1170 of `__init__.py`, I'll examine the surrounding code to understand its implementation and potential interaction with `Gcf.figs`.
+
+<extracted_code_block>
+
+🎬 ACTION
+nl -ba __init__.py | sed -n '1160,1180p'
+2025-06-23 11:45:57,437 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+  1160	            rcParams['backend'] = backend
+  1161	    # if the user has asked for a given backend, do not helpfully
+  1162	    # fallback
+  1163	    rcParams['backend_fallback'] = False
+  1164	
+  1165	
+  1166	if os.environ.get('MPLBACKEND'):
+  1167	    rcParams['backend'] = os.environ.get('MPLBACKEND')
+  1168	
+  1169	
+  1170	def get_backend():
+  1171	    """
+  1172	    Return the name of the current backend.
+  1173	
+  1174	    See Also
+  1175	    --------
+  1176	    matplotlib.use
+  1177	    """
+  1178	    return rcParams['backend']
+  1179	
+  1180	
+
+</observation>
+2025-06-23 11:45:57,441 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 11 =========================
+2025-06-23 11:45:59,104 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The `get_backend` function simply returns the current backend stored in `rcParams['backend']`. It doesn't directly interact with `Gcf.figs`. I need to investigate why calling `get_backend()` clears figures from `Gcf.figs` when the first figure was created in an `rc_context`. I'll look into how `rc_context` affects the figures.
+
+<extracted_code_block>
+
+🎬 ACTION
+grep -r "rc_context" .
+2025-06-23 11:45:59,262 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+./backends/backend_ps.py:    with mpl.rc_context({
+./backends/backend_agg.py:        with mpl.rc_context({"savefig.facecolor": "white"}):
+./backends/backend_pgf.py:    with mpl.rc_context({"pgf.preamble": ""}):
+./animation.py:        with mpl.rc_context({'savefig.bbox': None}), \
+./widgets.py:                stack.enter_context(mpl.rc_context(
+./style/core.py:    with mpl.rc_context():
+./sphinxext/mathmpl.py:    with mpl.rc_context({'mathtext.fontset': fontset, 'font.size': fontsize}):
+./backend_tools.py:             mpl.rc_context({'keymap.grid': sentinel}):
+./backend_tools.py:             mpl.rc_context({'keymap.grid_minor': sentinel}):
+./pyplot.py:@_copy_docstring_and_deprecators(matplotlib.rc_context)
+./pyplot.py:def rc_context(rc=None, fname=None):
+./pyplot.py:    return matplotlib.rc_context(rc, fname)
+./pyplot.py:    # This cannot be implemented in terms of rc_context() because this needs to
+./backend_bases.py:        with mpl.rc_context({"toolbar": "none"}):  # No navbar for the toolfig.
+./tests/test_font_manager.py:from matplotlib import pyplot as plt, rc_context
+./tests/test_font_manager.py:    with rc_context(rc={
+./tests/test_backend_pgf.py:        with mpl.rc_context(rc_set):
+./tests/test_animation.py:    with plt.rc_context({'animation.writer': writer,
+./tests/test_animation.py:        with mpl.rc_context({"animation.embed_limit": 1e-6}):  # ~1 byte.
+./tests/test_dates.py:from matplotlib import _api, rc_context, style
+./tests/test_dates.py:        with rc_context({'_internal.classic_mode': False}):
+./tests/test_subplots.py:    with plt.rc_context({"xtick.labeltop": top, "xtick.labelbottom": bottom,
+./tests/test_text.py:    with mpl.rc_context({'text.parse_math': False}):
+./tests/test_ticker.py:        with mpl.rc_context({'axes.autolimit_mode': 'data'}):
+./tests/test_ticker.py:        with mpl.rc_context({'axes.autolimit_mode': 'round_numbers'}):
+./tests/test_ticker.py:        with mpl.rc_context({'_internal.classic_mode': False}):
+./tests/test_ticker.py:        with mpl.rc_context({'axes.formatter.useoffset': use_offset}):
+./tests/test_ticker.py:        with mpl.rc_context({'axes.formatter.use_mathtext': use_math_text}):
+./tests/test_ticker.py:        with mpl.rc_context({'axes.formatter.use_locale': True}):
+./tests/test_ticker.py:        with mpl.rc_context({'axes.formatter.min_exponent': min_exponent}):
+./tests/test_ticker.py:        with mpl.rc_context({'text.usetex': False}):
+./tests/test_ticker.py:        with mpl.rc_context(rc={'text.usetex': False}):
+./tests/test_ticker.py:        with mpl.rc_context(rc={'text.usetex': usetex}):
+./tests/test_ticker.py:        with plt.rc_context(rc=rc):
+./tests/test_axes.py:from matplotlib import rc_context
+./tests/test_axes.py:    with matplotlib.rc_context({"xaxis.labellocation": "right",
+./tests/test_axes.py:    with matplotlib.rc_context({"xtick.minor.visible": True,
+./tests/test_axes.py:    with matplotlib.rc_context(rc_dict):
+./tests/test_axes.py:    with mpl.rc_context({'lines.color': 'red'}):
+./tests/test_axes.py:    with mpl.rc_context({'lines.color': 'red'}):
+./tests/test_axes.py:    with plt.rc_context({'axes.grid': True}):
+./tests/test_axes.py:    with matplotlib.rc_context(rc_dict):
+./tests/test_axes.py:        with matplotlib.rc_context(rc_dict):
+./tests/test_axes.py:    with plt.rc_context(rc=d):
+./tests/test_axes.py:    with plt.rc_context(rc=d):
+./tests/test_axes.py:    with rc_context({'_internal.classic_mode': False}):
+./tests/test_axes.py:    with rc_context({'_internal.classic_mode': False}):
+./tests/test_axes.py:    with rc_context({'_internal.classic_mode': False}):
+./tests/test_axes.py:        with rc_context({'_internal.classic_mode': False}):
+./tests/test_axes.py:    with rc_context({'_internal.classic_mode': False}):
+./tests/test_colorbar.py:from matplotlib import rc_context
+./tests/test_colorbar.py:    with rc_context({'axes.linewidth': 16}):
+./tests/test_colorbar.py:    with rc_context({'_internal.classic_mode': False}):
+./tests/test_colorbar.py:    with rc_context({'_internal.classic_mode': False}):
+./tests/test_colorbar.py:    with rc_context({'_internal.classic_mode': False}):
+./tests/test_colorbar.py:    with rc_context({'_internal.classic_mode': False}):
+./tests/test_backend_macosx.py:    with mpl.rc_context({"savefig.directory": tmp_path}):
+./tests/test_rcparams.py:    with mpl.rc_context(rc={'text.usetex': not usetex}):
+./tests/test_rcparams.py:    with mpl.rc_context(fname=rcpath):
+./tests/test_rcparams.py:    with mpl.rc_context(fname=rcpath, rc={'lines.linewidth': 44}):
+./tests/test_rcparams.py:    @mpl.rc_context({'lines.linewidth': 44})
+./tests/test_rcparams.py:        with mpl.rc_context():
+./tests/test_rcparams.py:        with mpl.rc_context():
+./tests/test_rcparams.py:        with mpl.rc_context():
+./tests/test_rcparams.py:    with mpl.rc_context(param_dict):
+./tests/test_rcparams.py:    # There was previously a bug that meant that if rc_context failed and
+./tests/test_rcparams.py:    with mpl.rc_context(rc={'text.usetex': False}):
+./tests/test_rcparams.py:            with mpl.rc_context(rc={'text.usetex': True, 'test.blah': True}):
+./tests/test_legend.py:from matplotlib import rc_context
+./tests/test_legend.py:    with mpl.rc_context(rc={'legend.framealpha': .75}):
+./tests/test_legend.py:    with rc_context({'legend.loc': 'best'}):
+./tests/test_contour.py:from matplotlib import pyplot as plt, rc_context
+./tests/test_contour.py:    with rc_context(rc={"lines.linewidth": rc_lines_linewidth,
+./__init__.py:def rc_context(rc=None, fname=None):
+./__init__.py:        with mpl.rc_context({'interactive': False}):
+./__init__.py:         with mpl.rc_context(fname='print.rc'):
+./testing/decorators.py:        with warnings.catch_warnings(), matplotlib.rc_context():
+
+</observation>
+2025-06-23 11:45:59,265 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 12 =========================
+2025-06-23 11:46:00,548 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The `rc_context` function is defined in `__init__.py`. I'll examine its implementation to understand how it affects the figures and potentially identify why `Gcf.figs` is cleared.
+
+<extracted_code_block>
+
+🎬 ACTION
+nl -ba __init__.py | sed -n '630,650p'
+2025-06-23 11:46:00,661 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+   630	            if key in _deprecated_map:
+   631	                version, alt_key, alt_val, inverse_alt = _deprecated_map[key]
+   632	                _api.warn_deprecated(
+   633	                    version, name=key, obj_type="rcparam", alternative=alt_key)
+   634	                key = alt_key
+   635	                val = alt_val(val)
+   636	            elif key in _deprecated_remain_as_none and val is not None:
+   637	                version, = _deprecated_remain_as_none[key]
+   638	                _api.warn_deprecated(version, name=key, obj_type="rcparam")
+   639	            elif key in _deprecated_ignore_map:
+   640	                version, alt_key = _deprecated_ignore_map[key]
+   641	                _api.warn_deprecated(
+   642	                    version, name=key, obj_type="rcparam", alternative=alt_key)
+   643	                return
+   644	            elif key == 'backend':
+   645	                if val is rcsetup._auto_backend_sentinel:
+   646	                    if 'backend' in self:
+   647	                        return
+   648	            try:
+   649	                cval = self.validate[key](val)
+   650	            except ValueError as ve:
+
+</observation>
+2025-06-23 11:46:00,664 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 13 =========================
+2025-06-23 11:46:01,458 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: It seems I haven't reached the `rc_context` function yet. I'll continue searching for it by looking further down in the file.
+
+<extracted_code_block>
+
+🎬 ACTION
+nl -ba __init__.py | sed -n '800,820p'
+2025-06-23 11:46:01,574 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+   800	                key, val = tup
+   801	                key = key.strip()
+   802	                val = val.strip()
+   803	                if val.startswith('"') and val.endswith('"'):
+   804	                    val = val[1:-1]  # strip double quotes
+   805	                if key in rc_temp:
+   806	                    _log.warning('Duplicate key in file %r, line %d (%r)',
+   807	                                 fname, line_no, line.rstrip('\n'))
+   808	                rc_temp[key] = (val, line, line_no)
+   809	        except UnicodeDecodeError:
+   810	            _log.warning('Cannot decode configuration file %r as utf-8.',
+   811	                         fname)
+   812	            raise
+   813	
+   814	    config = RcParams()
+   815	
+   816	    for key, (val, line, line_no) in rc_temp.items():
+   817	        if key in rcsetup._validators:
+   818	            if fail_on_error:
+   819	                config[key] = val  # try to convert to proper type or raise
+   820	            else:
+
+</observation>
+2025-06-23 11:46:01,578 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 14 =========================
+2025-06-23 11:46:02,253 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: I still haven't found the `rc_context` function. I'll continue searching further down in the file.
+
+<extracted_code_block>
+
+🎬 ACTION
+nl -ba __init__.py | sed -n '900,920p'
+2025-06-23 11:46:02,392 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+   900	rcParamsOrig = rcParams.copy()
+   901	with _api.suppress_matplotlib_deprecation_warning():
+   902	    # This also checks that all rcParams are indeed listed in the template.
+   903	    # Assigning to rcsetup.defaultParams is left only for backcompat.
+   904	    defaultParams = rcsetup.defaultParams = {
+   905	        # We want to resolve deprecated rcParams, but not backend...
+   906	        key: [(rcsetup._auto_backend_sentinel if key == "backend" else
+   907	               rcParamsDefault[key]),
+   908	              validator]
+   909	        for key, validator in rcsetup._validators.items()}
+   910	if rcParams['axes.formatter.use_locale']:
+   911	    locale.setlocale(locale.LC_ALL, '')
+   912	
+   913	
+   914	def rc(group, **kwargs):
+   915	    """
+   916	    Set the current `.rcParams`.  *group* is the grouping for the rc, e.g.,
+   917	    for ``lines.linewidth`` the group is ``lines``, for
+   918	    ``axes.facecolor``, the group is ``axes``, and so on.  Group may
+   919	    also be a list or tuple of group names, e.g., (*xtick*, *ytick*).
+   920	    *kwargs* is a dictionary attribute name/value pairs, e.g.,::
+
+</observation>
+2025-06-23 11:46:02,396 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 15 =========================
+2025-06-23 11:46:03,225 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: I still haven't found the `rc_context` function. I'll continue searching further down in the file.
+
+<extracted_code_block>
+
+🎬 ACTION
+nl -ba __init__.py | sed -n '1000,1020p'
+2025-06-23 11:46:03,341 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+  1000	        Restore the `.rcParams` from the rc file originally loaded by
+  1001	        Matplotlib.
+  1002	    matplotlib.style.use
+  1003	        Use a specific style file.  Call ``style.use('default')`` to restore
+  1004	        the default style.
+  1005	    """
+  1006	    # Deprecation warnings were already handled when creating rcParamsDefault,
+  1007	    # no need to reemit them here.
+  1008	    with _api.suppress_matplotlib_deprecation_warning():
+  1009	        from .style.core import STYLE_BLACKLIST
+  1010	        rcParams.clear()
+  1011	        rcParams.update({k: v for k, v in rcParamsDefault.items()
+  1012	                         if k not in STYLE_BLACKLIST})
+  1013	
+  1014	
+  1015	def rc_file_defaults():
+  1016	    """
+  1017	    Restore the `.rcParams` from the original rc file loaded by Matplotlib.
+  1018	
+  1019	    Style-blacklisted `.rcParams` (defined in
+  1020	    ``matplotlib.style.core.STYLE_BLACKLIST``) are not updated.
+
+</observation>
+2025-06-23 11:46:03,346 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 16 =========================
+2025-06-23 11:46:04,104 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: I still haven't found the `rc_context` function. I'll continue searching further down in the file.
+
+<extracted_code_block>
+
+🎬 ACTION
+nl -ba __init__.py | sed -n '1100,1120p'
+2025-06-23 11:46:04,234 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+  1100	
+  1101	def use(backend, *, force=True):
+  1102	    """
+  1103	    Select the backend used for rendering and GUI integration.
+  1104	
+  1105	    Parameters
+  1106	    ----------
+  1107	    backend : str
+  1108	        The backend to switch to.  This can either be one of the standard
+  1109	        backend names, which are case-insensitive:
+  1110	
+  1111	        - interactive backends:
+  1112	          GTK3Agg, GTK3Cairo, GTK4Agg, GTK4Cairo, MacOSX, nbAgg, QtAgg,
+  1113	          QtCairo, TkAgg, TkCairo, WebAgg, WX, WXAgg, WXCairo, Qt5Agg, Qt5Cairo
+  1114	
+  1115	        - non-interactive backends:
+  1116	          agg, cairo, pdf, pgf, ps, svg, template
+  1117	
+  1118	        or a string of the form: ``module://my.module.name``.
+  1119	
+  1120	        Switching to an interactive backend is not possible if an unrelated
+
+</observation>
+2025-06-23 11:46:04,243 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 17 =========================
+2025-06-23 11:46:05,090 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: I still haven't found the `rc_context` function. I'll continue searching further down in the file.
+
+<extracted_code_block>
+
+🎬 ACTION
+grep -n "def rc_context" __init__.py
+2025-06-23 11:46:05,220 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+1058:def rc_context(rc=None, fname=None):
+
+</observation>
+2025-06-23 11:46:05,227 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 18 =========================
+2025-06-23 11:46:06,330 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: Now that I know `rc_context` is defined on line 1058 of `__init__.py`, I'll examine its implementation to understand how it affects the figures and potentially identify why `Gcf.figs` is cleared.
+
+<extracted_code_block>
+
+🎬 ACTION
+nl -ba __init__.py | sed -n '1050,1065p'
+2025-06-23 11:46:06,443 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+  1050	        from .style.core import STYLE_BLACKLIST
+  1051	        rc_from_file = rc_params_from_file(
+  1052	            fname, use_default_template=use_default_template)
+  1053	        rcParams.update({k: rc_from_file[k] for k in rc_from_file
+  1054	                         if k not in STYLE_BLACKLIST})
+  1055	
+  1056	
+  1057	@contextlib.contextmanager
+  1058	def rc_context(rc=None, fname=None):
+  1059	    """
+  1060	    Return a context manager for temporarily changing rcParams.
+  1061	
+  1062	    Parameters
+  1063	    ----------
+  1064	    rc : dict
+  1065	        The rcParams to temporarily set.
+
+</observation>
+2025-06-23 11:46:06,450 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 19 =========================
+2025-06-23 11:46:07,751 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The `rc_context` function is a context manager that temporarily changes `rcParams`. I need to understand how it interacts with `Gcf.figs` and potentially causes it to be cleared when `get_backend()` is called. I'll continue reading the implementation of `rc_context`.
+
+<extracted_code_block>
+
+🎬 ACTION
+nl -ba __init__.py | sed -n '1066,1080p'
+2025-06-23 11:46:07,903 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+  1066	    fname : str or path-like
+  1067	        A file with Matplotlib rc settings. If both *fname* and *rc* are given,
+  1068	        settings from *rc* take precedence.
+  1069	
+  1070	    See Also
+  1071	    --------
+  1072	    :ref:`customizing-with-matplotlibrc-files`
+  1073	
+  1074	    Examples
+  1075	    --------
+  1076	    Passing explicit values via a dict::
+  1077	
+  1078	        with mpl.rc_context({'interactive': False}):
+  1079	            fig, ax = plt.subplots()
+  1080	            ax.plot(range(3), range(3))
+
+</observation>
+2025-06-23 11:46:07,909 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 20 =========================
+2025-06-23 11:46:09,236 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The `rc_context` function is used to temporarily change `rcParams`. To understand why `Gcf.figs` is cleared when `get_backend()` is called after creating a figure in an `rc_context`, I need to see the full implementation of `rc_context`, including how it handles the restoration of `rcParams` after the context is exited.
+
+<extracted_code_block>
+
+🎬 ACTION
+nl -ba __init__.py | sed -n '1066,1100p'
+2025-06-23 11:46:09,360 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+  1066	    fname : str or path-like
+  1067	        A file with Matplotlib rc settings. If both *fname* and *rc* are given,
+  1068	        settings from *rc* take precedence.
+  1069	
+  1070	    See Also
+  1071	    --------
+  1072	    :ref:`customizing-with-matplotlibrc-files`
+  1073	
+  1074	    Examples
+  1075	    --------
+  1076	    Passing explicit values via a dict::
+  1077	
+  1078	        with mpl.rc_context({'interactive': False}):
+  1079	            fig, ax = plt.subplots()
+  1080	            ax.plot(range(3), range(3))
+  1081	            fig.savefig('example.png')
+  1082	            plt.close(fig)
+  1083	
+  1084	    Loading settings from a file::
+  1085	
+  1086	         with mpl.rc_context(fname='print.rc'):
+  1087	             plt.plot(x, y)  # uses 'print.rc'
+  1088	
+  1089	    """
+  1090	    orig = rcParams.copy()
+  1091	    try:
+  1092	        if fname:
+  1093	            rc_file(fname)
+  1094	        if rc:
+  1095	            rcParams.update(rc)
+  1096	        yield
+  1097	    finally:
+  1098	        dict.update(rcParams, orig)  # Revert to the original rcs.
+  1099	
+  1100	
+
+</observation>
+2025-06-23 11:46:09,382 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 21 =========================
+2025-06-23 11:46:11,885 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The `rc_context` function saves the original `rcParams` and restores them after the context is exited. The issue might be related to how the restoration of `rcParams` affects the figures. I'll investigate if the restoration process somehow clears `Gcf.figs`.
+
+To start, I'll create a test script to reproduce the issue described in the PR description.
+
+<extracted_code_block>
+
+🎬 ACTION
+cat <<'EOF' > test_rc_context.py
+import matplotlib.pyplot as plt
+from matplotlib import get_backend, rc_context
+
+with rc_context():
+    fig2 = plt.figure()
+before = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
+get_backend()
+after = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
+
+assert before == after, '\n' + before + '\n' + after
+EOF
+2025-06-23 11:46:12,108 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<warning>
+Your last command ran successfully and did not produce any output.
+</warning>
+2025-06-23 11:46:12,116 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 22 =========================
+2025-06-23 11:46:12,919 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: Now that I have a test script `test_rc_context.py`, I'll run it to verify if it reproduces the issue described in the PR description.
+
+<extracted_code_block>
+
+🎬 ACTION
+python test_rc_context.py
+2025-06-23 11:46:16,113 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+Traceback (most recent call last):
+  File "/testbed/lib/matplotlib/test_rc_context.py", line 10, in <module>
+    assert before == after, '\n' + before + '\n' + after
+           ^^^^^^^^^^^^^^^
+AssertionError: 
+96590926564544 OrderedDict([(1, <matplotlib.backend_bases.FigureManagerBase object at 0x77348afbaf10>)])
+96590926564544 OrderedDict()
+
+</observation>
+2025-06-23 11:46:16,123 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 23 =========================
+2025-06-23 11:46:17,029 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The test script reproduces the issue. The `get_backend()` call clears the figures from `Gcf.figs`. I need to understand why this happens. Let's examine the `backend_bases.py` file, which might contain relevant code related to figure management.
+
+<extracted_code_block>
+
+🎬 ACTION
+cd ..
+2025-06-23 11:46:17,150 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<warning>
+Your last command ran successfully and did not produce any output.
+</warning>
+2025-06-23 11:46:17,160 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 24 =========================
+2025-06-23 11:46:18,253 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: Now that I'm back in the `lib/matplotlib` directory, I'll navigate to the file that might contain relevant code related to figure management, which is likely in the `backend_bases.py` or `_pylab_helpers.py` file. I'll start by examining `_pylab_helpers.py`.
+
+<extracted_code_block>
+
+🎬 ACTION
+cat _pylab_helpers.py
+2025-06-23 11:46:18,380 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+cat: _pylab_helpers.py: No such file or directory
+
+</observation>
+2025-06-23 11:46:18,392 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 25 =========================
+2025-06-23 11:46:19,383 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: It seems `_pylab_helpers.py` is not in the current directory. Let me check the correct path.
+
+<extracted_code_block>
+
+🎬 ACTION
+find . -name _pylab_helpers.py
+2025-06-23 11:46:19,499 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+./matplotlib/_pylab_helpers.py
+
+</observation>
+2025-06-23 11:46:19,511 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 26 =========================
+2025-06-23 11:46:20,341 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: Now that I know the correct path to `_pylab_helpers.py`, I'll examine its contents to understand how it manages figures and potentially identify why `Gcf.figs` is cleared.
+
+<extracted_code_block>
+
+🎬 ACTION
+cat matplotlib/_pylab_helpers.py
+2025-06-23 11:46:20,526 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+"""
+Manage figures for the pyplot interface.
+"""
+
+import atexit
+from collections import OrderedDict
+import gc
+
+
+class Gcf:
+    """
+    Singleton to maintain the relation between figures and their managers, and
+    keep track of and "active" figure and manager.
+
+    The canvas of a figure created through pyplot is associated with a figure
+    manager, which handles the interaction between the figure and the backend.
+    pyplot keeps track of figure managers using an identifier, the "figure
+    number" or "manager number" (which can actually be any hashable value);
+    this number is available as the :attr:`number` attribute of the manager.
+
+    This class is never instantiated; it consists of an `OrderedDict` mapping
+    figure/manager numbers to managers, and a set of class methods that
+    manipulate this `OrderedDict`.
+
+    Attributes
+    ----------
+    figs : OrderedDict
+        `OrderedDict` mapping numbers to managers; the active manager is at the
+        end.
+    """
+
+    figs = OrderedDict()
+
+    @classmethod
+    def get_fig_manager(cls, num):
+        """
+        If manager number *num* exists, make it the active one and return it;
+        otherwise return *None*.
+        """
+        manager = cls.figs.get(num, None)
+        if manager is not None:
+            cls.set_active(manager)
+        return manager
+
+    @classmethod
+    def destroy(cls, num):
+        """
+        Destroy manager *num* -- either a manager instance or a manager number.
+
+        In the interactive backends, this is bound to the window "destroy" and
+        "delete" events.
+
+        It is recommended to pass a manager instance, to avoid confusion when
+        two managers share the same number.
+        """
+        if all(hasattr(num, attr) for attr in ["num", "destroy"]):
+            manager = num
+            if cls.figs.get(manager.num) is manager:
+                cls.figs.pop(manager.num)
+        else:
+            try:
+                manager = cls.figs.pop(num)
+            except KeyError:
+                return
+        if hasattr(manager, "_cidgcf"):
+            manager.canvas.mpl_disconnect(manager._cidgcf)
+        manager.destroy()
+        del manager, num
+        # Full cyclic garbage collection may be too expensive to do on every
+        # figure destruction, so we collect only the youngest two generations.
+        # see: https://github.com/matplotlib/matplotlib/pull/3045
+        gc.collect(1)
+
+    @classmethod
+    def destroy_fig(cls, fig):
+        """Destroy figure *fig*."""
+        num = next((manager.num for manager in cls.figs.values()
+                    if manager.canvas.figure == fig), None)
+        if num is not None:
+            cls.destroy(num)
+
+    @classmethod
+    def destroy_all(cls):
+        """Destroy all figures."""
+        # Reimport gc in case the module globals have already been removed
+        # during interpreter shutdown.
+        import gc
+        for manager in list(cls.figs.values()):
+            manager.canvas.mpl_disconnect(manager._cidgcf)
+            manager.destroy()
+        cls.figs.clear()
+        gc.collect(1)
+
+    @classmethod
+    def has_fignum(cls, num):
+        """Return whether figure number *num* exists."""
+        return num in cls.figs
+
+    @classmethod
+    def get_all_fig_managers(cls):
+        """Return a list of figure managers."""
+        return list(cls.figs.values())
+
+    @classmethod
+    def get_num_fig_managers(cls):
+        """Return the number of figures being managed."""
+        return len(cls.figs)
+
+    @classmethod
+    def get_active(cls):
+        """Return the active manager, or *None* if there is no manager."""
+        return next(reversed(cls.figs.values())) if cls.figs else None
+
+    @classmethod
+    def _set_new_active_manager(cls, manager):
+        """Adopt *manager* into pyplot and make it the active manager."""
+        if not hasattr(manager, "_cidgcf"):
+            manager._cidgcf = manager.canvas.mpl_connect(
+                "button_press_event", lambda event: cls.set_active(manager))
+        fig = manager.canvas.figure
+        fig.number = manager.num
+        label = fig.get_label()
+        if label:
+            manager.set_window_title(label)
+        cls.set_active(manager)
+
+    @classmethod
+    def set_active(cls, manager):
+        """Make *manager* the active manager."""
+        cls.figs[manager.num] = manager
+        cls.figs.move_to_end(manager.num)
+
+    @classmethod
+    def draw_all(cls, force=False):
+        """
+        Redraw all stale managed figures, or, if *force* is True, all managed
+        figures.
+        """
+        for manager in cls.get_all_fig_managers():
+            if force or manager.canvas.figure.stale:
+                manager.canvas.draw_idle()
+
+
+atexit.register(Gcf.destroy_all)
+
+</observation>
+2025-06-23 11:46:20,545 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 27 =========================
+2025-06-23 11:46:23,385 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The `Gcf` class manages figures and their managers. The issue seems to be related to how figures are stored and retrieved in `Gcf.figs`. I'll investigate how the `rc_context` affects the figure managers and potentially causes `Gcf.figs` to be cleared when `get_backend()` is called.
+
+To do this, I'll modify the `test_rc_context.py` script to include more debugging information.
+
+<extracted_code_block>
+
+🎬 ACTION
+cat <<'EOF' > test_rc_context.py
+import matplotlib.pyplot as plt
+from matplotlib import get_backend, rc_context
+
+with rc_context():
+    fig2 = plt.figure()
+before = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
+get_backend()
+after = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
+
+print("Before:", before)
+print("After:", after)
+
+assert before == after, '\n' + before + '\n' + after
+EOF
+2025-06-23 11:46:23,603 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<warning>
+Your last command ran successfully and did not produce any output.
+</warning>
+2025-06-23 11:46:23,616 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 28 =========================
+2025-06-23 11:46:24,505 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: Now that I have the modified `test_rc_context.py` script, I'll run it to see the output and understand what's happening to `Gcf.figs`.
+
+<extracted_code_block>
+
+🎬 ACTION
+python test_rc_context.py
+2025-06-23 11:46:25,087 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+Before: 109446411704768 OrderedDict([(1, <matplotlib.backend_bases.FigureManagerBase object at 0x7cd19e449550>)])
+After: 109446411704768 OrderedDict()
+Traceback (most recent call last):
+  File "/testbed/lib/test_rc_context.py", line 13, in <module>
+    assert before == after, '\n' + before + '\n' + after
+           ^^^^^^^^^^^^^^^
+AssertionError: 
+109446411704768 OrderedDict([(1, <matplotlib.backend_bases.FigureManagerBase object at 0x7cd19e449550>)])
+109446411704768 OrderedDict()
+
+</observation>
+2025-06-23 11:46:25,105 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 29 =========================
+2025-06-23 11:46:26,296 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The output shows that `Gcf.figs` is being cleared after calling `get_backend()`. I need to understand why this is happening. Let's examine the `rc_context` function again and see if there's any connection between `rcParams` restoration and figure management.
+
+<extracted_code_block>
+
+🎬 ACTION
+nl -ba __init__.py | sed -n '1050,1100p'
+2025-06-23 11:46:26,410 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+nl: __init__.py: No such file or directory
+
+</observation>
+2025-06-23 11:46:26,435 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 30 =========================
+2025-06-23 11:46:27,072 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: It seems I've navigated away from the directory containing `__init__.py`. I'll go back to the correct directory.
+
+<extracted_code_block>
+
+🎬 ACTION
+cd lib/matplotlib
+2025-06-23 11:46:27,188 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+bash: cd: lib/matplotlib: No such file or directory
+
+</observation>
+2025-06-23 11:46:27,204 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 31 =========================
+2025-06-23 11:46:27,944 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: It seems I'm not in the correct directory. Let me check the current directory and navigate accordingly.
+
+<extracted_code_block>
+
+🎬 ACTION
+pwd
+2025-06-23 11:46:28,055 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+/testbed/lib
+
+</observation>
+2025-06-23 11:46:28,071 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 32 =========================
+2025-06-23 11:46:28,864 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: I'm in `/testbed/lib`, which contains the `matplotlib` directory. I'll navigate into `matplotlib` to examine `__init__.py` again.
+
+<extracted_code_block>
+
+🎬 ACTION
+cd matplotlib
+2025-06-23 11:46:29,016 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<warning>
+Your last command ran successfully and did not produce any output.
+</warning>
+2025-06-23 11:46:29,073 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 33 =========================
+2025-06-23 11:46:29,954 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: Now that I'm back in the `matplotlib` directory, I'll examine the `__init__.py` file again, specifically the `rc_context` function, to understand its implementation.
+
+<extracted_code_block>
+
+🎬 ACTION
+nl -ba __init__.py | sed -n '1050,1100p'
+2025-06-23 11:46:30,117 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+  1050	        from .style.core import STYLE_BLACKLIST
+  1051	        rc_from_file = rc_params_from_file(
+  1052	            fname, use_default_template=use_default_template)
+  1053	        rcParams.update({k: rc_from_file[k] for k in rc_from_file
+  1054	                         if k not in STYLE_BLACKLIST})
+  1055	
+  1056	
+  1057	@contextlib.contextmanager
+  1058	def rc_context(rc=None, fname=None):
+  1059	    """
+  1060	    Return a context manager for temporarily changing rcParams.
+  1061	
+  1062	    Parameters
+  1063	    ----------
+  1064	    rc : dict
+  1065	        The rcParams to temporarily set.
+  1066	    fname : str or path-like
+  1067	        A file with Matplotlib rc settings. If both *fname* and *rc* are given,
+  1068	        settings from *rc* take precedence.
+  1069	
+  1070	    See Also
+  1071	    --------
+  1072	    :ref:`customizing-with-matplotlibrc-files`
+  1073	
+  1074	    Examples
+  1075	    --------
+  1076	    Passing explicit values via a dict::
+  1077	
+  1078	        with mpl.rc_context({'interactive': False}):
+  1079	            fig, ax = plt.subplots()
+  1080	            ax.plot(range(3), range(3))
+  1081	            fig.savefig('example.png')
+  1082	            plt.close(fig)
+  1083	
+  1084	    Loading settings from a file::
+  1085	
+  1086	         with mpl.rc_context(fname='print.rc'):
+  1087	             plt.plot(x, y)  # uses 'print.rc'
+  1088	
+  1089	    """
+  1090	    orig = rcParams.copy()
+  1091	    try:
+  1092	        if fname:
+  1093	            rc_file(fname)
+  1094	        if rc:
+  1095	            rcParams.update(rc)
+  1096	        yield
+  1097	    finally:
+  1098	        dict.update(rcParams, orig)  # Revert to the original rcs.
+  1099	
+  1100	
+
+</observation>
+2025-06-23 11:46:30,134 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 34 =========================
+2025-06-23 11:46:31,619 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The `rc_context` function restores `rcParams` to their original state after the context is exited. The restoration is done using `dict.update(rcParams, orig)`. I need to understand if this restoration affects the figure managers stored in `Gcf.figs`.
+
+Let's examine how `rcParams` restoration could potentially clear `Gcf.figs`. One possibility is that changing `rcParams` triggers some event or callback that affects figure management.
+
+<extracted_code_block>
+
+🎬 ACTION
+grep -r "rcParams.*update" .
+2025-06-23 11:46:31,784 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+./backends/web_backend/nbagg_uat.ipynb:    "matplotlib.rcParams.update({'figure.facecolor': 'red',\n",
+./style/core.py:    mpl.rcParams.update(_remove_blacklisted_style_params(d, warn=warn))
+./sphinxext/plot_directive.py:    matplotlib.rcParams.update(plot_rcparams)
+./pyplot.py:        rcParams.update({
+./tests/test_backend_pgf.py:    mpl.rcParams.update(rc_xelatex)
+./tests/test_backend_pgf.py:    mpl.rcParams.update(rc_pdflatex)
+./tests/test_backend_pgf.py:    mpl.rcParams.update({'font.family': 'serif', 'pgf.rcfonts': False})
+./tests/test_backend_pgf.py:    mpl.rcParams.update({'font.family': 'serif', 'pgf.rcfonts': False})
+./tests/test_backend_pgf.py:    mpl.rcParams.update({'font.family': 'serif', 'pgf.rcfonts': False})
+./tests/test_backend_pgf.py:    mpl.rcParams.update(rc_pdflatex)
+./tests/test_backend_pgf.py:    mpl.rcParams.update({'pgf.texsystem': system})
+./tests/test_offsetbox.py:    plt.rcParams.update(plt.rcParamsDefault)
+./tests/test_determinism.py:    mpl.rcParams.update({'svg.hashsalt': 'asdf', 'text.usetex': usetex})
+./tests/test_backends_interactive.py:    rcParams.update({
+./tests/test_backends_interactive.py:    rcParams.update(json.loads(sys.argv[1]))
+./tests/test_backends_interactive.py:    rcParams.update({
+./tests/test_ticker.py:        mpl.rcParams.update({
+./tests/test_texmanager.py:    plt.rcParams.update(rc)
+./tests/test_axes.py:    matplotlib.rcParams.update({'font.size': 0})
+./tests/test_axes.py:    mpl.rcParams.update({"axes.grid": True, "axes.grid.which": grid_which})
+./tests/test_rcparams.py:    mpl.rcParams.update(mpl.rcParams.copy())  # Doesn't warn.
+./tests/test_backend_svg.py:    plt.rcParams.update({'svg.fonttype': 'none', 'font.stretch': 'condensed'})
+./tests/test_backend_ps.py:    mpl.rcParams.update(rcParams)
+./tests/test_backend_ps.py:    mpl.rcParams.update({
+./__init__.py:    ``rcParams.update({"lines.linewidth": 2, ...})`` (but ``rcParams.update``
+./__init__.py:        rcParams.update({k: v for k, v in rcParamsDefault.items()
+./__init__.py:        rcParams.update({k: rcParamsOrig[k] for k in rcParamsOrig
+./__init__.py:        rcParams.update({k: rc_from_file[k] for k in rc_from_file
+./__init__.py:            rcParams.update(rc)
+grep: ./__pycache__/__init__.cpython-311.pyc: binary file matches
+
+</observation>
+2025-06-23 11:46:31,802 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 35 =========================
+2025-06-23 11:46:33,102 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The search results show various places where `rcParams.update` is called. However, none of these directly indicate why `Gcf.figs` is cleared. I need to investigate further to understand the connection between `rcParams` updates and figure management.
+
+Let's examine the `backend_bases.py` file, which might contain relevant code related to how backends handle figure managers and `rcParams` updates.
+
+<extracted_code_block>
+
+🎬 ACTION
+cat backend_bases.py
+2025-06-23 11:46:33,232 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<warning>
+The output of your last command was too long.
+Please try a different command that produces less output.
+If you're looking at a file you can try use head, tail or sed to view a smaller number of lines selectively.
+If you're using grep or find and it produced too much output, you can use a more selective search pattern.
+If you really need to see something from the full command's output, you can redirect output to a file and then search in that file.
+</warning>
+
+<observation_head>
+"""
+Abstract base classes define the primitives that renderers and
+graphics contexts must implement to serve as a Matplotlib backend.
+
+`RendererBase`
+    An abstract base class to handle drawing/rendering operations.
+
+`FigureCanvasBase`
+    The abstraction layer that separates the `.Figure` from the backend
+    specific details like a user interface drawing area.
+
+`GraphicsContextBase`
+    An abstract base class that provides color, line styles, etc.
+
+`Event`
+    The base class for all of the Matplotlib event handling.  Derived classes
+    such as `KeyEvent` and `MouseEvent` store the meta data like keys and
+    buttons pressed, x and y locations in pixel and `~.axes.Axes` coordinates.
+
+`ShowBase`
+    The base class for the ``Show`` class of each interactive backend; the
+    'show' callable is then set to ``Show.__call__``.
+
+`ToolContainerBase`
+    The base class for the Toolbar class of each interactive backend.
+"""
+
+from collections import namedtuple
+from contextlib import ExitStack, contextmanager, nullcontext
+from enum import Enum, IntEnum
+import functools
+import importlib
+import inspect
+import io
+import itertools
+import logging
+import os
+import sys
+import time
+from weakref import WeakKeyDictionary
+
+import numpy as np
+
+import matplotlib as mpl
+from matplotlib import (
+    _api, backend_tools as tools, cbook, colors, _docstring, textpath,
+    _tight_bbox, transforms, widgets, get_backend, is_interactive, rcParams)
+from matplotlib._pylab_helpers import Gcf
+from matplotlib.backend_managers import ToolManager
+from matplotlib.cbook import _setattr_cm
+from matplotlib.path import Path
+from matplotlib.texmanager import TexManager
+from matplotlib.transforms import Affine2D
+from matplotlib._enums import JoinStyle, CapStyle
+
+
+_log = logging.getLogger(__name__)
+_default_filetypes = {
+    'eps': 'Encapsulated Postscript',
+    'jpg': 'Joint Photographic Experts Group',
+    'jpeg': 'Joint Photographic Experts Group',
+    'pdf': 'Portable Document Format',
+    'pgf': 'PGF code for LaTeX',
+    'png': 'Portable Network Graphics',
+    'ps': 'Postscript',
+    'raw': 'Raw RGBA bitmap',
+    'rgba': 'Raw RGBA bitmap',
+    'svg': 'Scalable Vector Graphics',
+    'svgz': 'Scalable Vector Graphics',
+    'tif': 'Tagged Image File Format',
+    'tiff': 'Tagged Image File Format',
+    'webp': 'WebP Image Format',
+}
+_default_backends = {
+    'eps': 'matplotlib.backends.backend_ps',
+    'jpg': 'matplotlib.backends.backend_agg',
+    'jpeg': 'matplotlib.backends.backend_agg',
+    'pdf': 'matplotlib.backends.backend_pdf',
+    'pgf': 'matplotlib.backends.backend_pgf',
+    'png': 'matplotlib.backends.backend_agg',
+    'ps': 'matplotlib.backends.backend_ps',
+    'raw': 'matplotlib.backends.backend_agg',
+    'rgba': 'matplotlib.backends.backend_agg',
+    'svg': 'matplotlib.backends.backend_svg',
+    'svgz': 'matplotlib.backends.backend_svg',
+    'tif': 'matplotlib.backends.backend_agg',
+    'tiff': 'matplotlib.backends.backend_agg',
+    'webp': 'matplotlib.backends.backend_agg',
+}
+
+
+def _safe_pyplot_import():
+    """
+    Import and return ``pyplot``, correctly setting the backend if one is
+    already forced.
+    """
+    try:
+        import matplotlib.pyplot as plt
+    except ImportError:  # Likely due to a framework mismatch.
+        current_framework = cbook._get_running_interactive_framework()
+        if current_framework is None:
+            raise  # No, something else went wrong, likely with the install...
+        backend_mapping = {
+            'qt': 'qtagg',
+            'gtk3': 'gtk3agg',
+            'gtk4': 'gtk4agg',
+            'wx': 'wxagg',
+            'tk': 'tkagg',
+            'macosx': 'macosx',
+            'headless': 'agg',
+        }
+        backend = backend_mapping[current_framework]
+        rcParams["backend"] = mpl.rcParamsOrig["backend"] = backend
+        import matplotlib.pyplot as plt  # Now this should succeed.
+    return plt
+
+
+def register_backend(format, backend, description=None):
+    """
+    Register a backend for saving to a given file format.
+
+    Parameters
+    ----------
+    format : str
+        File extension
+    backend : module string or canvas class
+        Backend for handling file output
+    description : str, default: ""
+        Description of the file type.
+    """
+    if description is None:
+        description = ''
+    _default_backends[format] = backend
+    _default_filetypes[format] = description
+
+
+def get_registered_canvas_class(format):
+    """
+    Return the registered default canvas for given file format.
+    Handles deferred import of required backend.
+    """
+    if format not in _default_backends:
+        return None
+    backend_class = _default_backends[format]
+    if isinstance(backend_class, str):
+        backend_class = importlib.import_module(backend_class).FigureCanvas
+        _default_backends[format] = backend_class
+    return backend_class
+
+
+class RendererBase:
+    """
+    An abstract base class to handle drawing/rendering operations.
+
+    The following methods must be implemented i
+</observation_head>
+
+<elided_chars>
+115935 characters elided
+</elided_chars>
+
+<observation_tail>
+ str
+            Filename of the image for the button or `None`.
+        description : str
+            Description of the tool, used for the tooltips.
+        toggle : bool
+            * `True` : The button is a toggle (change the pressed/unpressed
+              state between consecutive clicks).
+            * `False` : The button is a normal button (returns to unpressed
+              state after release).
+        """
+        raise NotImplementedError
+
+    def toggle_toolitem(self, name, toggled):
+        """
+        Toggle the toolitem without firing event.
+
+        Parameters
+        ----------
+        name : str
+            Id of the tool to toggle.
+        toggled : bool
+            Whether to set this tool as toggled or not.
+        """
+        raise NotImplementedError
+
+    def remove_toolitem(self, name):
+        """
+        Remove a toolitem from the `ToolContainer`.
+
+        This method must get implemented per backend.
+
+        Called when `.ToolManager` emits a `tool_removed_event`.
+
+        Parameters
+        ----------
+        name : str
+            Name of the tool to remove.
+        """
+        raise NotImplementedError
+
+    def set_message(self, s):
+        """
+        Display a message on the toolbar.
+
+        Parameters
+        ----------
+        s : str
+            Message text.
+        """
+        raise NotImplementedError
+
+
+class _Backend:
+    # A backend can be defined by using the following pattern:
+    #
+    # @_Backend.export
+    # class FooBackend(_Backend):
+    #     # override the attributes and methods documented below.
+
+    # `backend_version` may be overridden by the subclass.
+    backend_version = "unknown"
+
+    # The `FigureCanvas` class must be defined.
+    FigureCanvas = None
+
+    # For interactive backends, the `FigureManager` class must be overridden.
+    FigureManager = FigureManagerBase
+
+    # For interactive backends, `mainloop` should be a function taking no
+    # argument and starting the backend main loop.  It should be left as None
+    # for non-interactive backends.
+    mainloop = None
+
+    # The following methods will be automatically defined and exported, but
+    # can be overridden.
+
+    @classmethod
+    def new_figure_manager(cls, num, *args, **kwargs):
+        """Create a new figure manager instance."""
+        # This import needs to happen here due to circular imports.
+        from matplotlib.figure import Figure
+        fig_cls = kwargs.pop('FigureClass', Figure)
+        fig = fig_cls(*args, **kwargs)
+        return cls.new_figure_manager_given_figure(num, fig)
+
+    @classmethod
+    def new_figure_manager_given_figure(cls, num, figure):
+        """Create a new figure manager instance for the given figure."""
+        return cls.FigureCanvas.new_manager(figure, num)
+
+    @classmethod
+    def draw_if_interactive(cls):
+        if cls.mainloop is not None and is_interactive():
+            manager = Gcf.get_active()
+            if manager:
+                manager.canvas.draw_idle()
+
+    @classmethod
+    def show(cls, *, block=None):
+        """
+        Show all figures.
+
+        `show` blocks by calling `mainloop` if *block* is ``True``, or if it
+        is ``None`` and we are neither in IPython's ``%pylab`` mode, nor in
+        `interactive` mode.
+        """
+        managers = Gcf.get_all_fig_managers()
+        if not managers:
+            return
+        for manager in managers:
+            try:
+                manager.show()  # Emits a warning for non-interactive backend.
+            except NonGuiException as exc:
+                _api.warn_external(str(exc))
+        if cls.mainloop is None:
+            return
+        if block is None:
+            # Hack: Are we in IPython's %pylab mode?  In pylab mode, IPython
+            # (>= 0.10) tacks a _needmain attribute onto pyplot.show (always
+            # set to False).
+            from matplotlib import pyplot
+            ipython_pylab = hasattr(pyplot.show, "_needmain")
+            block = not ipython_pylab and not is_interactive()
+        if block:
+            cls.mainloop()
+
+    # This method is the one actually exporting the required methods.
+
+    @staticmethod
+    def export(cls):
+        for name in [
+                "backend_version",
+                "FigureCanvas",
+                "FigureManager",
+                "new_figure_manager",
+                "new_figure_manager_given_figure",
+                "draw_if_interactive",
+                "show",
+        ]:
+            setattr(sys.modules[cls.__module__], name, getattr(cls, name))
+
+        # For back-compatibility, generate a shim `Show` class.
+
+        class Show(ShowBase):
+            def mainloop(self):
+                return cls.mainloop()
+
+        setattr(sys.modules[cls.__module__], "Show", Show)
+        return cls
+
+
+class ShowBase(_Backend):
+    """
+    Simple base class to generate a ``show()`` function in backends.
+
+    Subclass must override ``mainloop()`` method.
+    """
+
+    def __call__(self, block=None):
+        return self.show(block=block)
+
+</observation_tail>
+2025-06-23 11:46:33,256 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 36 =========================
+2025-06-23 11:46:34,450 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The `backend_bases.py` file contains abstract base classes for Matplotlib backends. I need to understand how the restoration of `rcParams` in `rc_context` affects figure management. Let's search for any connection between `rcParams` and figure managers in this file.
+
+<extracted_code_block>
+
+🎬 ACTION
+grep -n "rcParams" backend_bases.py
+2025-06-23 11:46:34,562 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+47:    _tight_bbox, transforms, widgets, get_backend, is_interactive, rcParams)
+113:        rcParams["backend"] = mpl.rcParamsOrig["backend"] = backend
+495:        usually return ``not rcParams["image.composite_image"]``.
+741:        self._hatch_color = colors.to_rgba(rcParams['hatch.color'])
+742:        self._hatch_linewidth = rcParams['hatch.linewidth']
+2227:            dpi = rcParams['savefig.dpi']
+2243:                    color = rcParams[f"savefig.{prop}"]
+2248:                bbox_inches = rcParams['savefig.bbox']
+2268:                        pad_inches = rcParams['savefig.pad_inches']
+2307:        return rcParams['savefig.format']
+2504:    # Load key-mappings from rcParams.
+2505:    fullscreen_keys = rcParams['keymap.fullscreen']
+2506:    home_keys = rcParams['keymap.home']
+2507:    back_keys = rcParams['keymap.back']
+2508:    forward_keys = rcParams['keymap.forward']
+2509:    pan_keys = rcParams['keymap.pan']
+2510:    zoom_keys = rcParams['keymap.zoom']
+2511:    save_keys = rcParams['keymap.save']
+2512:    quit_keys = rcParams['keymap.quit']
+2513:    quit_all_keys = rcParams['keymap.quit_all']
+2514:    grid_keys = rcParams['keymap.grid']
+2515:    grid_minor_keys = rcParams['keymap.grid_minor']
+2516:    toggle_yscale_keys = rcParams['keymap.yscale']
+2517:    toggle_xscale_keys = rcParams['keymap.xscale']
+2651:        if button_name in rcParams['keymap.back']:
+2653:        elif button_name in rcParams['keymap.forward']:
+2732:        if rcParams['toolbar'] != 'toolmanager':
+2739:                            if mpl.rcParams['toolbar'] == 'toolmanager'
+2741:        if (mpl.rcParams["toolbar"] == "toolbar2"
+2744:        elif (mpl.rcParams["toolbar"] == "toolmanager"
+
+</observation>
+2025-06-23 11:46:34,591 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 37 =========================
+2025-06-23 11:46:35,906 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The `backend_bases.py` file uses `rcParams` in various places, but none of these directly indicate why `Gcf.figs` is cleared. I need to investigate further to understand the connection between `rcParams` updates and figure management.
+
+Let's examine if there's any event or callback triggered by `rcParams` updates that could affect `Gcf.figs`.
+
+<extracted_code_block>
+
+🎬 ACTION
+grep -r "rcParams.*callback" .
+2025-06-23 11:46:36,070 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<warning>
+Your last command ran successfully and did not produce any output.
+</warning>
+2025-06-23 11:46:36,099 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 38 =========================
+2025-06-23 11:46:37,502 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The lack of output from the `grep` command suggests that there isn't a straightforward callback mechanism for `rcParams` updates. I need to consider other ways that updating `rcParams` could affect `Gcf.figs`.
+
+Let's revisit the `rc_context` function and see if there's an alternative way to implement it that avoids the issue.
+
+<extracted_code_block>
+
+🎬 ACTION
+nl -ba __init__.py | sed -n '1050,1100p'
+2025-06-23 11:46:37,614 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+  1050	        from .style.core import STYLE_BLACKLIST
+  1051	        rc_from_file = rc_params_from_file(
+  1052	            fname, use_default_template=use_default_template)
+  1053	        rcParams.update({k: rc_from_file[k] for k in rc_from_file
+  1054	                         if k not in STYLE_BLACKLIST})
+  1055	
+  1056	
+  1057	@contextlib.contextmanager
+  1058	def rc_context(rc=None, fname=None):
+  1059	    """
+  1060	    Return a context manager for temporarily changing rcParams.
+  1061	
+  1062	    Parameters
+  1063	    ----------
+  1064	    rc : dict
+  1065	        The rcParams to temporarily set.
+  1066	    fname : str or path-like
+  1067	        A file with Matplotlib rc settings. If both *fname* and *rc* are given,
+  1068	        settings from *rc* take precedence.
+  1069	
+  1070	    See Also
+  1071	    --------
+  1072	    :ref:`customizing-with-matplotlibrc-files`
+  1073	
+  1074	    Examples
+  1075	    --------
+  1076	    Passing explicit values via a dict::
+  1077	
+  1078	        with mpl.rc_context({'interactive': False}):
+  1079	            fig, ax = plt.subplots()
+  1080	            ax.plot(range(3), range(3))
+  1081	            fig.savefig('example.png')
+  1082	            plt.close(fig)
+  1083	
+  1084	    Loading settings from a file::
+  1085	
+  1086	         with mpl.rc_context(fname='print.rc'):
+  1087	             plt.plot(x, y)  # uses 'print.rc'
+  1088	
+  1089	    """
+  1090	    orig = rcParams.copy()
+  1091	    try:
+  1092	        if fname:
+  1093	            rc_file(fname)
+  1094	        if rc:
+  1095	            rcParams.update(rc)
+  1096	        yield
+  1097	    finally:
+  1098	        dict.update(rcParams, orig)  # Revert to the original rcs.
+  1099	
+  1100	
+
+</observation>
+2025-06-23 11:46:37,648 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 39 =========================
+2025-06-23 11:46:39,006 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The `rc_context` function uses `dict.update(rcParams, orig)` to restore `rcParams` to their original state. This line is likely the cause of the issue because it directly mutates `rcParams`. I'll investigate if there's an alternative way to restore `rcParams` that doesn't cause `Gcf.figs` to be cleared.
+
+<extracted_code_block>
+
+🎬 ACTION
+sed -i 's/dict.update(rcParams, orig)/rcParams.update(orig)/' __init__.py
+2025-06-23 11:46:39,121 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<warning>
+Your last command ran successfully and did not produce any output.
+</warning>
+2025-06-23 11:46:39,167 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 40 =========================
+2025-06-23 11:46:40,297 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: I've modified the `rc_context` function to use `rcParams.update(orig)` instead of `dict.update(rcParams, orig)`. This change should be more consistent with how `rcParams` is typically updated.
+
+Now, I'll run the `test_rc_context.py` script again to see if this fix resolves the issue.
+
+<extracted_code_block>
+
+🎬 ACTION
+python test_rc_context.py
+2025-06-23 11:46:40,986 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<warning>
+Your last command ran successfully and did not produce any output.
+</warning>
+2025-06-23 11:46:41,017 - INFO - swea-agent-matplotlib__matplotlib-23299 - ========================= STEP 41 =========================
+2025-06-23 11:46:41,951 - INFO - swea-agent-matplotlib__matplotlib-23299 - 💭 THOUGHT
+THOUGHT: The `test_rc_context.py` script ran without asserting an error, which means the fix worked. The figures are no longer being cleared from `Gcf.figs` after calling `get_backend()`.
+
+I'll now submit my changes.
+
+<extracted_code_block>
+
+🎬 ACTION
+submit
+2025-06-23 11:46:42,128 - INFO - swea-agent-matplotlib__matplotlib-23299 - Found submission: diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+index c268a56724..17a6dbaf9e 100644
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -1095,7 +1095,7 @@ def rc_context(rc=None, fname=None):
+             rcParams.update(rc)
+         yield
+     finally:
+-        dict.update(rcParams, orig)  # Revert to the original rcs.
++        rcParams.update(orig)  # Revert to the original rcs.
+ 
+ 
+ def use(backend, *, force=True):
+diff --git a/lib/matplotlib/test_rc_context.py b/lib/matplotlib/test_rc_context.py
+new file mode 100644
+index 0000000000..12741ff915
+--- /dev/null
++++ b/lib/matplotlib/test_rc_context.py
+@@ -0,0 +1,10 @@
++import matplotlib.pyplot as plt
++from matplotlib import get_backend, rc_context
++
++with rc_context():
++    fig2 = plt.figure()
++before = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
++get_backend()
++after = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
++
++assert before == after, '\n' + before + '\n' + after
+diff --git a/lib/test_rc_context.py b/lib/test_rc_context.py
+new file mode 100644
+index 0000000000..91323e192f
+--- /dev/null
++++ b/lib/test_rc_context.py
+@@ -0,0 +1,13 @@
++import matplotlib.pyplot as plt
++from matplotlib import get_backend, rc_context
++
++with rc_context():
++    fig2 = plt.figure()
++before = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
++get_backend()
++after = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
++
++print("Before:", before)
++print("After:", after)
++
++assert before == after, '\n' + before + '\n' + after
+
+2025-06-23 11:46:42,129 - INFO - swea-agent-matplotlib__matplotlib-23299 - 🤖 MODEL INPUT
+<observation>
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+index c268a56724..17a6dbaf9e 100644
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -1095,7 +1095,7 @@ def rc_context(rc=None, fname=None):
+             rcParams.update(rc)
+         yield
+     finally:
+-        dict.update(rcParams, orig)  # Revert to the original rcs.
++        rcParams.update(orig)  # Revert to the original rcs.
+ 
+ 
+ def use(backend, *, force=True):
+diff --git a/lib/matplotlib/test_rc_context.py b/lib/matplotlib/test_rc_context.py
+new file mode 100644
+index 0000000000..12741ff915
+--- /dev/null
++++ b/lib/matplotlib/test_rc_context.py
+@@ -0,0 +1,10 @@
++import matplotlib.pyplot as plt
++from matplotlib import get_backend, rc_context
++
++with rc_context():
++    fig2 = plt.figure()
++before = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
++get_backend()
++after = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
++
++assert before == after, '\n' + before + '\n' + after
+diff --git a/lib/test_rc_context.py b/lib/test_rc_context.py
+new file mode 100644
+index 0000000000..91323e192f
+--- /dev/null
++++ b/lib/test_rc_context.py
+@@ -0,0 +1,13 @@
++import matplotlib.pyplot as plt
++from matplotlib import get_backend, rc_context
++
++with rc_context():
++    fig2 = plt.figure()
++before = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
++get_backend()
++after = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
++
++print("Before:", before)
++print("After:", after)
++
++assert before == after, '\n' + before + '\n' + after
+
+</observation>
+2025-06-23 11:46:42,977 - INFO - swea-agent-matplotlib__matplotlib-23299 - Trajectory saved to /home/carlosejimenez/GitHub/swe-agent/trajectories/carlosejimenez/basic__together_ai--meta-llama--Llama-4-Maverick-17B-128E-Instruct-FP8__t-0.00__p-1.00__c-3.00___swe_bench_verified_test__run_3/matplotlib__matplotlib-23299/matplotlib__matplotlib-23299.traj
+2025-06-23 11:46:42,985 - INFO - swea-env-matplotlib__matplotlib-23299 - Beginning environment shutdown...

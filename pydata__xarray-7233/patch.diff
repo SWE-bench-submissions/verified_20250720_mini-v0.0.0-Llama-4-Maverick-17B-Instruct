@@ -1,0 +1,40 @@
+diff --git a/test_coarsen_construct.py b/test_coarsen_construct.py
+new file mode 100644
+index 00000000..79cfdbdd
+--- /dev/null
++++ b/test_coarsen_construct.py
+@@ -0,0 +1,8 @@
++import xarray as xr
++import numpy as np
++
++da = xr.DataArray(np.arange(24), dims=["time"])
++da = da.assign_coords(day=365 * da)
++ds = da.to_dataset(name="T")
++
++print(ds.coarsen(time=12).construct(time=("year", "month")))
+diff --git a/xarray/core/rolling.py b/xarray/core/rolling.py
+index c194ec08..d4aacdcd 100644
+--- a/xarray/core/rolling.py
++++ b/xarray/core/rolling.py
+@@ -394,13 +394,6 @@ class DataArrayRolling(Rolling["DataArray"]):
+ 
+         attrs = obj.attrs if keep_attrs else {}
+ 
+-        result = DataArray(
+-            window,
+-            dims=obj.dims + tuple(window_dims),
+-            coords=obj.coords,
+-            attrs=attrs,
+-            name=obj.name,
+-        )
+         return result.isel({d: slice(None, None, s) for d, s in zip(self.dim, strides)})
+ 
+     def reduce(
+@@ -471,6 +464,7 @@ class DataArrayRolling(Rolling["DataArray"]):
+             obj = self.obj.fillna(fillna)
+         else:
+             obj = self.obj
++        result = DataArray(window, dims=obj.dims + tuple(window_dims), coords=obj._coords, attrs=attrs, name=obj.name)
+         windows = self._construct(
+             obj, rolling_dim, keep_attrs=keep_attrs, fill_value=fillna
+         )

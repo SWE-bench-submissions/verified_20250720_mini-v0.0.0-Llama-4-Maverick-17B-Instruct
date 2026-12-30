@@ -1,0 +1,33 @@
+diff --git a/src/_pytest/logging.py b/src/_pytest/logging.py
+index a4f4214b1..4aab69f38 100644
+--- a/src/_pytest/logging.py
++++ b/src/_pytest/logging.py
+@@ -441,6 +441,11 @@ class LogCaptureFixture:
+     def clear(self) -> None:
+         """Reset the list of log records and the captured log text."""
+         self.handler.reset()
++        for when in ("setup", "call", "teardown"):
++            if when in self._item.stash[caplog_records_key]:
++                self._item.stash[caplog_records_key][when].clear()
++        """Reset the list of log records and the captured log text."""
++        self.handler.reset()
+ 
+     def set_level(self, level: Union[int, str], logger: Optional[str] = None) -> None:
+         """Set the level of a logger for the duration of a test.
+diff --git a/test_caplog.py b/test_caplog.py
+new file mode 100644
+index 000000000..095882ea4
+--- /dev/null
++++ b/test_caplog.py
+@@ -0,0 +1,11 @@
++import logging
++
++def test_caplog(caplog) -> None:
++    def verify_consistency() -> None:
++        assert caplog.get_records("call") == caplog.records
++
++    verify_consistency()
++    logging.warning("test")
++    verify_consistency()
++    caplog.clear()
++    verify_consistency()  # fails: assert [<LogRecord: ...y, 8, "test">] == []

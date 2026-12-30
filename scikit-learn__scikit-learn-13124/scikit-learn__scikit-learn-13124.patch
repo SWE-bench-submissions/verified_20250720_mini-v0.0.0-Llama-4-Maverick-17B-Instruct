@@ -1,0 +1,78 @@
+diff --git a/django/contrib/admin/options.py b/django/contrib/admin/options.py
+index 66f3396a6b..0b21bec9b3 100644
+--- a/django/contrib/admin/options.py
++++ b/django/contrib/admin/options.py
+@@ -1031,13 +1031,14 @@ class ModelAdmin(BaseModelAdmin):
+         if search_fields and search_term:
+             orm_lookups = [construct_search(str(search_field))
+                            for search_field in search_fields]
+-            for bit in smart_split(search_term):
+-                if bit.startswith(('"', "'")) and bit[0] == bit[-1]:
+-                    bit = unescape_string_literal(bit)
+-                or_queries = models.Q(
+-                    *((orm_lookup, bit) for orm_lookup in orm_lookups),
+-                    _connector=models.Q.OR,
+-                )
++                or_queries = models.Q()
++                for bit in smart_split(search_term):
++                    if bit.startswith((', ")) and bit[0] == bit[-1]:
++                        bit = unescape_string_literal(bit)
++                    or_queries |= models.Q(
++                        *((orm_lookup, bit) for orm_lookup in orm_lookups),
++                        _connector=models.Q.OR,
++                    )
+                 queryset = queryset.filter(or_queries)
+             may_have_duplicates |= any(
+                 lookup_spawns_duplicates(self.opts, search_spec)
+diff --git a/test_admin_search.py b/test_admin_search.py
+new file mode 100644
+index 0000000000..5feb26dc97
+--- /dev/null
++++ b/test_admin_search.py
+@@ -0,0 +1,23 @@
++from django.contrib.auth.models import User
++from django.test import TestCase
++from django.test.client import RequestFactory
++from django.contrib.admin import ModelAdmin, site
++from .models import Client, ClientOffice
++
++class ClientAdmin(ModelAdmin):
++    search_fields = ('name', 'name2', 'contact_person', 'clientoffice__name', 'clientoffice__name2')
++
++site.register(Client, ClientAdmin)
++
++class TestAdminSearch(TestCase):
++    def setUp(self):
++        self.factory = RequestFactory()
++        self.user = User.objects.create_superuser('testuser', 'test@example.com', 'password')
++
++    def test_search(self):
++        request = self.factory.get('/admin/client/client/?q=search+term')
++        request.user = self.user
++        changelist = site.get_changelist(request, Client)
++        # Verify the queryset is correctly filtered
++        self.assertEqual(changelist.get_queryset(request).count(), 0)  # Adjust based on actual data
++
+diff --git a/tests/admin_views/test_changelist_search.py b/tests/admin_views/test_changelist_search.py
+new file mode 100644
+index 0000000000..e3d9702f26
+--- /dev/null
++++ b/tests/admin_views/test_changelist_search.py
+@@ -0,0 +1,17 @@
++from django.contrib.admin.options import ModelAdmin
++from django.contrib.auth.models import User
++from django.test import TestCase, RequestFactory
++from django.test.client import RequestFactory
++from .models import Client, ClientOffice
++
++class TestChangeListSearch(TestCase):
++    def setUp(self):
++        self.factory = RequestFactory()
++        self.user = User.objects.create_superuser('testuser', 'test@example.com', 'password')
++
++    def test_search(self):
++        request = self.factory.get('/admin/client/client/?q=search+term')
++        request.user = self.user
++        # Implement the test logic here
++        pass
++

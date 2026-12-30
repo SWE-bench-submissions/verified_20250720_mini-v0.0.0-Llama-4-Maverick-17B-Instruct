@@ -1,0 +1,67 @@
+diff --git a/requests/adapters.py b/requests/adapters.py
+index fe22ff45..dce9a38b 100644
+--- a/requests/adapters.py
++++ b/requests/adapters.py
+@@ -411,8 +411,6 @@ class HTTPAdapter(BaseAdapter):
+ 
+         try:
+             conn = self.get_connection(request.url, proxies)
+-        except LocationValueError as e:
+-            raise InvalidURL(e, request=request)
+ 
+         self.cert_verify(conn, request.url, verify, cert)
+         url = self.request_url(request, proxies)
+diff --git a/requests/models.py b/requests/models.py
+index e7d292d5..fa2790fe 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -383,7 +383,7 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+         try:
+             scheme, auth, host, port, path, query, fragment = parse_url(url)
+         except LocationParseError as e:
+-            raise InvalidURL(*e.args)
++            raise requests.exceptions.InvalidURL(*e.args)
+ 
+         if not scheme:
+             error = ("Invalid URL {0!r}: No schema supplied. Perhaps you meant http://{0}?")
+@@ -391,8 +391,14 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+ 
+             raise MissingSchema(error)
+ 
++            if not host:
++                raise requests.exceptions.InvalidURL("Invalid URL %r: No host supplied" % url)
+         if not host:
+-            raise InvalidURL("Invalid URL %r: No host supplied" % url)
++            try:
++                host = _get_idna_encoded_host(host)
++            except UnicodeError:
++                raise requests.exceptions.InvalidURL("URL has an invalid label.")
++            raise requests.exceptions.InvalidURL("Invalid URL %r: No host supplied" % url)
+ 
+         # In general, we want to try IDNA encoding the hostname if the string contains
+         # non-ASCII characters. This allows users to automatically get the correct IDNA
+@@ -402,9 +408,9 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+             try:
+                 host = self._get_idna_encoded_host(host)
+             except UnicodeError:
+-                raise InvalidURL('URL has an invalid label.')
++                raise requests.exceptions.InvalidURL('URL has an invalid label.')
+         elif host.startswith(u'*'):
+-            raise InvalidURL('URL has an invalid label.')
++            raise requests.exceptions.InvalidURL('URL has an invalid label.')
+ 
+         # Carefully reconstruct the network location
+         netloc = auth or ''
+diff --git a/test_url.py b/test_url.py
+new file mode 100644
+index 00000000..82d97a32
+--- /dev/null
++++ b/test_url.py
+@@ -0,0 +1,7 @@
++import requests
++import sys
++try:
++    requests.get("http://.example.com")
++except Exception as e:
++    print(f"Is InvalidURL: {isinstance(e, requests.exceptions.InvalidURL)}", file=sys.stderr)
++    print(f"Caught exception type: {e}")

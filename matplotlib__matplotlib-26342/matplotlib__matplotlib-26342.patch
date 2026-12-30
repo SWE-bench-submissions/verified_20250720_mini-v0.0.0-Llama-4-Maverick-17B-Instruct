@@ -1,0 +1,35 @@
+diff --git a/sklearn/metrics/cluster/supervised.py b/sklearn/metrics/cluster/supervised.py
+index a987778ae..9bcca75a2 100644
+--- a/sklearn/metrics/cluster/supervised.py
++++ b/sklearn/metrics/cluster/supervised.py
+@@ -856,7 +856,7 @@ def fowlkes_mallows_score(labels_true, labels_pred, sparse=False):
+     tk = np.dot(c.data, c.data) - n_samples
+     pk = np.sum(np.asarray(c.sum(axis=0)).ravel() ** 2) - n_samples
+     qk = np.sum(np.asarray(c.sum(axis=1)).ravel() ** 2) - n_samples
+-    return tk / np.sqrt(pk * qk) if tk != 0. else 0.
++    return np.sqrt(tk / pk) * np.sqrt(tk / qk) if tk != 0. else 0.
+ 
+ 
+ def entropy(labels):
+diff --git a/test_fowlkes_mallows.py b/test_fowlkes_mallows.py
+new file mode 100644
+index 000000000..81d4759df
+--- /dev/null
++++ b/test_fowlkes_mallows.py
+@@ -0,0 +1,16 @@
++import numpy as np
++from sklearn.metrics.cluster import fowlkes_mallows_score
++from sklearn.metrics.cluster import contingency_matrix
++
++def test_fowlkes_mallows():
++    labels_true = np.random.randint(0, 100, size=100000)
++    labels_pred = np.random.randint(0, 100, size=100000)
++    c = contingency_matrix(labels_true, labels_pred, sparse=True)
++    tk = np.dot(c.data, c.data) - len(labels_true)
++    pk = np.sum(np.asarray(c.sum(axis=0)).ravel() ** 2) - len(labels_true)
++    qk = np.sum(np.asarray(c.sum(axis=1)).ravel() ** 2) - len(labels_true)
++    print("tk: ", tk, "pk: ", pk, "qk: ", qk)
++    score = fowlkes_mallows_score(labels_true, labels_pred)
++    print("Fowlkes-Mallows Score: ", score)
++
++test_fowlkes_mallows()

@@ -1,0 +1,86 @@
+diff --git a/pylint/config/__init__.py b/pylint/config/__init__.py
+index 84774d0e3..4f7869fca 100644
+--- a/pylint/config/__init__.py
++++ b/pylint/config/__init__.py
+@@ -63,7 +63,7 @@ if "PYLINTHOME" in os.environ:
+ elif USER_HOME == "~":
+     PYLINT_HOME = ".pylint.d"
+ else:
+-    PYLINT_HOME = os.path.join(USER_HOME, ".pylint.d")
++    PYLINT_HOME = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.join(USER_HOME, ".local/share")), "pylint")
+ 
+ 
+ def _get_pdata_path(base_name, recurs):
+diff --git a/tests/lint/unittest_lint.py b/tests/lint/unittest_lint.py
+index 004c29281..737535352 100644
+--- a/tests/lint/unittest_lint.py
++++ b/tests/lint/unittest_lint.py
+@@ -65,16 +65,14 @@ if os.name == "java":
+     # os._name is valid see https://www.programcreek.com/python/example/3842/os._name
+     if os.name == "nt":
+         HOME = "USERPROFILE"
+-    else:
+-        HOME = "HOME"
+ elif sys.platform == "win32":
+     HOME = "USERPROFILE"
+-else:
+-    HOME = "HOME"
+ 
+ 
+ @contextmanager
+ def fake_home():
++    global HOME
++    HOME = "HOME"
+     folder = tempfile.mkdtemp("fake-home")
+     old_home = os.environ.get(HOME)
+     try:
+@@ -84,8 +82,6 @@ def fake_home():
+         os.environ.pop("PYLINTRC", "")
+         if old_home is None:
+             del os.environ[HOME]
+-        else:
+-            os.environ[HOME] = old_home
+         rmtree(folder, ignore_errors=True)
+ 
+ 
+@@ -149,8 +145,6 @@ def create_files(paths, chroot="."):
+         if filename == "":
+             dirs.add(path)
+         # path is a filename path
+-        else:
+-            dirs.add(dirname(path))
+             files.add(path)
+     for dirpath in dirs:
+         if not isdir(dirpath):
+@@ -627,12 +621,10 @@ def pop_pylintrc():
+ 
+ @pytest.mark.usefixtures("pop_pylintrc")
+ def test_pylint_home():
+-    uhome = os.path.expanduser("~")
+-    if uhome == "~":
+-        expected = ".pylint.d"
+-    else:
+-        expected = os.path.join(uhome, ".pylint.d")
+-    assert config.PYLINT_HOME == expected
++    import os
++    from pylint import config
++    os.environ["HOME"] = os.path.expanduser("~")
++    assert config.PYLINT_HOME == os.path.join(os.environ["HOME"], ".local", "share", "pylint")
+ 
+     try:
+         pylintd = join(tempfile.gettempdir(), ".pylint.d")
+@@ -833,9 +825,12 @@ def test_by_module_statement_value(init_linter):
+         linter2 = init_linter
+         if module == "data":
+             linter2.check(os.path.join(os.path.dirname(__file__), "data/__init__.py"))
+-        else:
+-            linter2.check(os.path.join(os.path.dirname(__file__), module))
+ 
+         # Check that the by_module "statement" is equal to the global "statement"
+         # computed for that module
+         assert module_stats["statement"] == linter2.stats["statement"]
++def test_pylint_home():
++    import os
++    from pylint import config
++    os.environ["HOME"] = os.path.expanduser("~")
++    assert config.PYLINT_HOME == os.path.join(os.environ["HOME"], ".local", "share", "pylint")

@@ -1,0 +1,80 @@
+diff --git a/seaborn/_core/scales.py b/seaborn/_core/scales.py
+index bbd71ec1..e82ae0ba 100644
+--- a/seaborn/_core/scales.py
++++ b/seaborn/_core/scales.py
+@@ -85,7 +85,8 @@ class Scale:
+         major_formatter = self._get_formatter(major_locator, **self._label_params)
+ 
+         class InternalScale(mpl.scale.FuncScale):
+-            def set_default_locators_and_formatters(self, axis):
++    def set_default_locators_and_formatters(self, axis):
++        axis.grid(False)
+                 axis.set_major_locator(major_locator)
+                 if minor_locator is not None:
+                     axis.set_minor_locator(minor_locator)
+@@ -176,7 +177,8 @@ class Nominal(Scale):
+         class CatScale(mpl.scale.LinearScale):
+             name = None  # To work around mpl<3.4 compat issues
+ 
+-            def set_default_locators_and_formatters(self, axis):
++    def set_default_locators_and_formatters(self, axis):
++        axis.grid(False)
+                 ...
+                 # axis.set_major_locator(major_locator)
+                 # if minor_locator is not None:
+@@ -191,6 +193,10 @@ class Nominal(Scale):
+             # we use this to (A) set the padding we want for categorial plots
+             # and (B) allow the values parameter for a Coordinate to set xlim/ylim
+             axis.set_view_interval(0, len(units_seed) - 1)
++        axis.set_limits(-0.5, len(units_seed) - 0.5)
++        if axis.name == "y":
++            axis.inverted()
++            axis.set_inverted(True)
+ 
+         new._matplotlib_scale = mpl_scale
+ 
+diff --git a/seaborn/_oldcore.py b/seaborn/_oldcore.py
+index 192af381..864c2e4c 100644
+--- a/seaborn/_oldcore.py
++++ b/seaborn/_oldcore.py
+@@ -1,3 +1,4 @@
++import contextlib
+ import warnings
+ import itertools
+ from copy import copy
+@@ -1116,9 +1117,18 @@ class VectorPlotter:
+                 parts = []
+                 grouped = self.plot_data[var].groupby(self.converters[var], sort=False)
+                 for converter, orig in grouped:
+-                    with pd.option_context('mode.use_inf_as_null', True):
+-                        orig = orig.dropna()
+-                        if var in self.var_levels:
++        with contextlib.nullcontext():
++            orig = orig.dropna()
++        with contextlib.nullcontext():
++            orig = orig.dropna()
++        with contextlib.nullcontext():
++            orig = orig.dropna()
++        with contextlib.nullcontext():
++            orig = orig.dropna()
++        with contextlib.nullcontext():
++            orig = orig.dropna()
++        with contextlib.nullcontext():
++            orig = orig.dropna()
+                             # TODO this should happen in some centralized location
+                             # it is similar to GH2419, but more complicated because
+                             # supporting `order` in categorical plots is tricky
+diff --git a/test_nominal_scale.py b/test_nominal_scale.py
+new file mode 100644
+index 00000000..b1bf4895
+--- /dev/null
++++ b/test_nominal_scale.py
+@@ -0,0 +1,8 @@
++import seaborn as sns
++import matplotlib.pyplot as plt
++
++sns.set_theme()
++data = sns.load_dataset("tips")
++plt.figure(figsize=(8, 6))
++sns.stripplot(data=data, x="day", y="total_bill")
++plt.show()

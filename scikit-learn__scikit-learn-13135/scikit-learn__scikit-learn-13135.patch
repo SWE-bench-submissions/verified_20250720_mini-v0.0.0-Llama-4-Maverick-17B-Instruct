@@ -1,0 +1,42 @@
+diff --git a/django/contrib/auth/checks.py b/django/contrib/auth/checks.py
+index 65fc266f7e..b453d3fbd0 100644
+--- a/django/contrib/auth/checks.py
++++ b/django/contrib/auth/checks.py
+@@ -53,6 +53,13 @@ def check_user_model(app_configs=None, **kwargs):
+ 
+     # Check that the username field is unique
+     if not cls._meta.get_field(cls.USERNAME_FIELD).unique:
++    # Check if USERNAME_FIELD is in any UniqueConstraint
++    username_field = cls._meta.get_field(cls.USERNAME_FIELD)
++    username_field_is_in_unique_constraint = any(
++        username_field in constraint.fields
++        for constraint in cls._meta.total_unique_constraints
++    )
++    if not username_field_is_in_unique_constraint:
+         if (settings.AUTHENTICATION_BACKENDS ==
+                 ['django.contrib.auth.backends.ModelBackend']):
+             errors.append(
+diff --git a/tests/auth_tests/test_checks.py b/tests/auth_tests/test_checks.py
+index cfaa4063f8..42f1a3dd68 100644
+--- a/tests/auth_tests/test_checks.py
++++ b/tests/auth_tests/test_checks.py
+@@ -59,6 +59,19 @@ class UserModelChecksTests(SimpleTestCase):
+         ])
+ 
+     @override_settings(AUTH_USER_MODEL='auth_tests.CustomUserNonUniqueUsername')
++    @override_settings(AUTH_USER_MODEL='auth_tests.CustomUserUniqueConstraint')
++    def test_username_non_unique_with_unique_constraint(self):
++        """
++        A non-unique USERNAME_FIELD does not raise an error if it is included
++        in a UniqueConstraint.
++        """
++        class CustomUserUniqueConstraint(AbstractBaseUser):
++            username = models.CharField(max_length=30)
++            USERNAME_FIELD = 'username'
++            class Meta:
++                constraints = [models.UniqueConstraint(fields=["username"], name='username_unq')]
++        errors = checks.run_checks(self.apps.get_app_configs())
++        self.assertEqual(errors, [])
+     def test_username_non_unique(self):
+         """
+         A non-unique USERNAME_FIELD raises an error only if the default

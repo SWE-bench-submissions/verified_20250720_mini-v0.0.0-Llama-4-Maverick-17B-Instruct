@@ -1,0 +1,36 @@
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index 79d7e4f46..496450463 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -1042,7 +1042,10 @@ class PyXRefRole(XRefRole):
+                 dot = title.rfind('.')
+                 if dot != -1:
+                     title = title[dot + 1:]
++		# Custom fix for unqualified names
+         # if the first character is a dot, search more specific namespaces first
++        if not target.startswith(".") and env.ref_context.get("py:module"):
++            target = env.ref_context.get("py:module") + "." + target
+         # else search builtins first
+         if target[0:1] == '.':
+             target = target[1:]
+diff --git a/tests/roots/test-domain-py-unqualified-type-references/conf.py b/tests/roots/test-domain-py-unqualified-type-references/conf.py
+new file mode 100644
+index 000000000..c5bbe2fe7
+--- /dev/null
++++ b/tests/roots/test-domain-py-unqualified-type-references/conf.py
+@@ -0,0 +1 @@
++extensions = ['sphinx.domains.python']
+diff --git a/tests/roots/test-domain-py-unqualified-type-references/index.rst b/tests/roots/test-domain-py-unqualified-type-references/index.rst
+new file mode 100644
+index 000000000..3e9a433ea
+--- /dev/null
++++ b/tests/roots/test-domain-py-unqualified-type-references/index.rst
+@@ -0,0 +1 @@
++.. py:class:: A
+diff --git a/tests/roots/test-domain-py/unqualified_type_references/index.rst b/tests/roots/test-domain-py/unqualified_type_references/index.rst
+new file mode 100644
+index 000000000..3e9a433ea
+--- /dev/null
++++ b/tests/roots/test-domain-py/unqualified_type_references/index.rst
+@@ -0,0 +1 @@
++.. py:class:: A

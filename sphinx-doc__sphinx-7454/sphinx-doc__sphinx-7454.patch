@@ -1,0 +1,109 @@
+diff --git a/db.sqlite3 b/db.sqlite3
+new file mode 100644
+index 0000000000..32c830005a
+Binary files /dev/null and b/db.sqlite3 differ
+diff --git a/django/db/models/fields/json.py b/django/db/models/fields/json.py
+index fdca700c9d..ec807b737e 100644
+--- a/django/db/models/fields/json.py
++++ b/django/db/models/fields/json.py
+@@ -227,6 +227,13 @@ class HasKeyLookup(PostgresOperatorLookup):
+         return super().as_postgresql(compiler, connection)
+ 
+     def as_sqlite(self, compiler, connection):
++        lhs, lhs_params = self.process_lhs(compiler, connection)
++        rhs, rhs_params = self.process_rhs(compiler, connection)
++        json_path = rhs_params[0]
++        return "JSON_TYPE(%s, %%s) = "object"" % lhs, lhs_params + (json_path,)
++        lhs, params, key_transforms = self.preprocess_lhs(compiler, connection)
++        json_path = compile_json_path(key_transforms)
++        return "JSON_TYPE(%s, %%s) = object" % lhs, params + (json_path,)
+         return self.as_sql(
+             compiler, connection, template="JSON_TYPE(%s, %%s) IS NOT NULL"
+         )
+@@ -346,6 +353,13 @@ class KeyTransform(Transform):
+         return "(%s %s %%s)" % (lhs, self.postgres_operator), tuple(params) + (lookup,)
+ 
+     def as_sqlite(self, compiler, connection):
++        lhs, lhs_params = self.process_lhs(compiler, connection)
++        rhs, rhs_params = self.process_rhs(compiler, connection)
++        json_path = rhs_params[0]
++        return "JSON_TYPE(%s, %%s) = "object"" % lhs, lhs_params + (json_path,)
++        lhs, params, key_transforms = self.preprocess_lhs(compiler, connection)
++        json_path = compile_json_path(key_transforms)
++        return "JSON_TYPE(%s, %%s) = object" % lhs, params + (json_path,)
+         lhs, params, key_transforms = self.preprocess_lhs(compiler, connection)
+         json_path = compile_json_path(key_transforms)
+         datatype_values = ",".join(
+@@ -398,6 +412,13 @@ class KeyTransformIsNull(lookups.IsNull):
+         return "(NOT %s OR %s IS NULL)" % (sql, lhs), tuple(params) + tuple(lhs_params)
+ 
+     def as_sqlite(self, compiler, connection):
++        lhs, lhs_params = self.process_lhs(compiler, connection)
++        rhs, rhs_params = self.process_rhs(compiler, connection)
++        json_path = rhs_params[0]
++        return "JSON_TYPE(%s, %%s) = "object"" % lhs, lhs_params + (json_path,)
++        lhs, params, key_transforms = self.preprocess_lhs(compiler, connection)
++        json_path = compile_json_path(key_transforms)
++        return "JSON_TYPE(%s, %%s) = object" % lhs, params + (json_path,)
+         template = "JSON_TYPE(%s, %%s) IS NULL"
+         if not self.rhs:
+             template = "JSON_TYPE(%s, %%s) IS NOT NULL"
+diff --git a/test_json_field_has_key.py b/test_json_field_has_key.py
+new file mode 100644
+index 0000000000..623a6c268e
+--- /dev/null
++++ b/test_json_field_has_key.py
+@@ -0,0 +1,35 @@
++from django.test import TestCase, TransactionTestCase
++from django.test import TestCase
++import os; os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'test_settings')
++import django; django.setup()
++from django.db import models
++class JsonFieldHasKeyTest(models.Model):
++    data = models.JSONField()
++
++from django.test import SimpleTestCase
++from django.db import connection
++
++class JsonFieldHasKeyTestCase(TransactionTestCase):
++    databases = ["default"]
++    @classmethod
++    def setUpClass(cls):
++        super().setUpClass()
++        with connection.schema_editor() as schema_editor:
++            schema_editor.create_model(JsonFieldHasKeyTest)
++    @classmethod
++    def setUpClass(cls):
++        super().setUpClass()
++        with connection.schema_editor() as schema_editor:
++            schema_editor.create_model(JsonFieldHasKeyTest)
++
++    def test_json_field_has_key(self):
++        test = JsonFieldHasKeyTest(data={'foo': 'bar'})
++        test2 = JsonFieldHasKeyTest(data={'1111': 'bar'})
++        test.save(force_insert=True)
++        test2.save(force_insert=True)
++        c1 = JsonFieldHasKeyTest.objects.filter(data__has_key='foo').count()
++        c2 = JsonFieldHasKeyTest.objects.filter(data__has_key='1111').count()
++        print(c1, c2)
++
++if __name__ == '__main__':
++    JsonFieldHasKeyTestCase().test_json_field_has_key()
+diff --git a/test_settings.py b/test_settings.py
+new file mode 100644
+index 0000000000..204e0f5f65
+--- /dev/null
++++ b/test_settings.py
+@@ -0,0 +1,12 @@
++import os
++SECRET_KEY = 'fake-key'
++INSTALLED_APPS = [
++    "__main__",
++    'django.contrib.contenttypes',
++]
++DATABASES = {
++    'default': {
++        'ENGINE': 'django.db.backends.sqlite3',
++        'NAME': 'db.sqlite3',
++    }
++}

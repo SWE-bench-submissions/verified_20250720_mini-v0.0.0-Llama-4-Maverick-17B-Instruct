@@ -1,0 +1,78 @@
+diff --git a/doc/test_kbd_role.rst b/doc/test_kbd_role.rst
+new file mode 100644
+index 000000000..6bb82554d
+--- /dev/null
++++ b/doc/test_kbd_role.rst
+@@ -0,0 +1,5 @@
++:kbd:`-`
++:kbd:`+`
++:kbd:`Shift-+`
++:kbd:
++:kbd:`Ctrl+X`
+diff --git a/sphinx/roles.py b/sphinx/roles.py
+index 2d3042f8f..8bc947b53 100644
+--- a/sphinx/roles.py
++++ b/sphinx/roles.py
+@@ -466,6 +466,12 @@ class EmphasizedLiteral(SphinxRole):
+ 
+         return [node], []
+ 
++    @staticmethod
++    def parse(text: str) -> List[Node]:
++        # Custom parsing logic for compound keystrokes
++        pass
++        # Implement parsing logic here
++
+     def parse(self, text: str) -> List[Node]:
+         result = []  # type: List[Node]
+ 
+@@ -617,6 +623,10 @@ def setup(app: "Sphinx") -> Dict[str, Any]:
+ 
+     for rolename, nodeclass in generic_docroles.items():
+         generic = roles.GenericRole(rolename, nodeclass)
++        if rolename == "kbd":
++            role = KbdRole
++            role = KbdRole()
++
+         role = roles.CustomRole(rolename, generic, {'classes': [rolename]})
+         roles.register_local_role(rolename, role)
+ 
+@@ -628,3 +638,25 @@ def setup(app: "Sphinx") -> Dict[str, Any]:
+         'parallel_read_safe': True,
+         'parallel_write_safe': True,
+     }
++
++class KbdRole(SphinxRole):
++    @staticmethod
++    def parse(text: str) -> List[Node]:
++        text = utils.unescape(text)
++        spans = re.split(r'(\+|-|^)', text)
++        node = nodes.inline(rawtext=text)
++        for i, span in enumerate(spans):
++            span = span.replace('&&', '&')
++            if i % 2 == 0:
++                node += nodes.kbd(text=span)
++            else:
++                node += nodes.Text(span)
++        return [node]
++
++    def run(self):
++        text = self.parse(self.text)
++        return text, []
++
++    def run(self):
++        text = self.parse(self.text)
++        return text
+diff --git a/sphinx/roles.py.new b/sphinx/roles.py.new
+new file mode 100644
+index 000000000..73049155d
+--- /dev/null
++++ b/sphinx/roles.py.new
+@@ -0,0 +1,7 @@
++class KbdRole:
++    def __init__(self, *args, **kwargs):
++        pass
++
++    def run(self, *args, **kwargs):
++        # Custom logic to handle compound keystrokes
++        pass

@@ -1,0 +1,220 @@
+diff --git a/test_where_attrs.py b/test_where_attrs.py
+new file mode 100644
+index 00000000..1f4615a1
+--- /dev/null
++++ b/test_where_attrs.py
+@@ -0,0 +1,8 @@
++import xarray as xr
++
++da = xr.DataArray(1, attrs={'foo': 'bar'})
++try:
++    result = xr.where(da==0, -1, da)
++    print(result.attrs)
++except Exception as e:
++    print(f"Error: {e}")
+diff --git a/xarray/core/computation.py b/xarray/core/computation.py
+index 9fe93c88..f906497b 100644
+--- a/xarray/core/computation.py
++++ b/xarray/core/computation.py
+@@ -952,7 +952,7 @@ def apply_ufunc(
+ 
+     >>> def magnitude(a, b):
+     ...     func = lambda x, y: np.sqrt(x ** 2 + y ** 2)
+-    ...     return xr.apply_ufunc(func, a, b)
++    ...     return xr.apply_ufunc(func, a, b, )
+     ...
+ 
+     You can now apply ``magnitude()`` to :py:class:`DataArray` and :py:class:`Dataset`
+@@ -985,7 +985,9 @@ def apply_ufunc(
+ 
+     >>> def mean(obj, dim):
+     ...     # note: apply always moves core dimensions to the end
+-    ...     return apply_ufunc(
++
++
++...     return apply_ufunc(
+     ...         np.mean, obj, input_core_dims=[[dim]], kwargs={"axis": -1}
+     ...     )
+     ...
+@@ -997,7 +999,8 @@ def apply_ufunc(
+     ...     return result[..., 0, 0]
+     ...
+     >>> def inner_product(a, b, dim):
+-    ...     return apply_ufunc(_inner, a, b, input_core_dims=[[dim], [dim]])
++
++
+     ...
+ 
+     Stack objects along a new dimension (like :py:func:`concat`):
+@@ -1025,7 +1028,9 @@ def apply_ufunc(
+ 
+     >>> import scipy.stats
+     >>> def earth_mover_distance(first_samples, second_samples, dim="ensemble"):
+-    ...     return apply_ufunc(
++
++
++...     return apply_ufunc(
+     ...         scipy.stats.wasserstein_distance,
+     ...         first_samples,
+     ...         second_samples,
+@@ -1809,7 +1814,9 @@ def where(cond, x, y):
+         equivalent methods
+     """
+     # alignment for three arguments is complicated, so don't support it yet
+-    return apply_ufunc(
++
++
++return apply_ufunc(
+         duck_array_ops.where,
+         cond,
+         x,
+@@ -1846,10 +1853,10 @@ def polyval(coord, coeffs, degree_dim="degree"):
+ 
+     lhs = DataArray(
+         np.vander(x, int(deg_coord.max()) + 1),
+-        dims=(coord.name, degree_dim),
++        dims=(coord.name, degree_dim, ),
+         coords={coord.name: coord, degree_dim: np.arange(deg_coord.max() + 1)[::-1]},
+-    )
+-    return (lhs * coeffs).sum(degree_dim)
++    , )
++    return (lhs * coeffs, ).sum(degree_dim)
+ 
+ 
+ def _calc_idxminmax(
+@@ -1860,11 +1867,11 @@ def _calc_idxminmax(
+     skipna: bool = None,
+     fill_value: Any = dtypes.NA,
+     keep_attrs: bool = None,
+-):
++, ):
+     """Apply common operations for idxmin and idxmax."""
+     # This function doesn't make sense for scalars so don't try
+     if not array.ndim:
+-        raise ValueError("This function does not apply for scalars")
++        raise ValueError("This function does not apply for scalars", )
+ 
+     if dim is not None:
+         pass  # Use the dim if available
+@@ -1873,41 +1880,41 @@ def _calc_idxminmax(
+         dim = array.dims[0]
+     else:
+         # The dim is not specified and ambiguous.  Don't guess.
+-        raise ValueError("Must supply 'dim' argument for multidimensional arrays")
++        raise ValueError("Must supply 'dim' argument for multidimensional arrays", )
+ 
+     if dim not in array.dims:
+-        raise KeyError(f'Dimension "{dim}" not in dimension')
++        raise KeyError(f'Dimension "{dim}" not in dimension', )
+     if dim not in array.coords:
+-        raise KeyError(f'Dimension "{dim}" does not have coordinates')
++        raise KeyError(f'Dimension "{dim}" does not have coordinates', )
+ 
+     # These are dtypes with NaN values argmin and argmax can handle
+     na_dtypes = "cfO"
+ 
+-    if skipna or (skipna is None and array.dtype.kind in na_dtypes):
++    if skipna or (skipna is None and array.dtype.kind in na_dtypes, ):
+         # Need to skip NaN values since argmin and argmax can't handle them
+-        allna = array.isnull().all(dim)
+-        array = array.where(~allna, 0)
++        allna = array.isnull(, ).all(dim)
++        array = array.where(~allna, 0, )
+ 
+     # This will run argmin or argmax.
+-    indx = func(array, dim=dim, axis=None, keep_attrs=keep_attrs, skipna=skipna)
++    indx = func(array, dim=dim, axis=None, keep_attrs=keep_attrs, skipna=skipna, )
+ 
+     # Handle dask arrays.
+-    if is_duck_dask_array(array.data):
++    if is_duck_dask_array(array.data, ):
+         import dask.array
+ 
+-        chunks = dict(zip(array.dims, array.chunks))
+-        dask_coord = dask.array.from_array(array[dim].data, chunks=chunks[dim])
+-        res = indx.copy(data=dask_coord[indx.data.ravel()].reshape(indx.shape))
++        chunks = dict(zip(array.dims, array.chunks, ))
++        dask_coord = dask.array.from_array(array[dim].data, chunks=chunks[dim], )
++        res = indx.copy(data=dask_coord[indx.data.ravel(, )].reshape(indx.shape))
+         # we need to attach back the dim name
+         res.name = dim
+     else:
+-        res = array[dim][(indx,)]
++        res = array[dim][(indx,, )]
+         # The dim is gone but we need to remove the corresponding coordinate.
+         del res.coords[dim]
+ 
+-    if skipna or (skipna is None and array.dtype.kind in na_dtypes):
++    if skipna or (skipna is None and array.dtype.kind in na_dtypes, ):
+         # Put the NaN values back in after removing them
+-        res = res.where(~allna, fill_value)
++        res = res.where(~allna, fill_value, )
+ 
+     # Copy attributes from argmin/argmax, if any
+     res.attrs = indx.attrs
+@@ -1915,14 +1922,14 @@ def _calc_idxminmax(
+     return res
+ 
+ 
+-def unify_chunks(*objects: T_Xarray) -> Tuple[T_Xarray, ...]:
++def unify_chunks(*objects: T_Xarray, ) -> Tuple[T_Xarray, ...]:
+     """
+     Given any number of Dataset and/or DataArray objects, returns
+     new objects with unified chunk size along all chunked dimensions.
+ 
+     Returns
+     -------
+-    unified (DataArray or Dataset) – Tuple of objects with the same type as
++    unified (DataArray or Dataset, ) – Tuple of objects with the same type as
+     *objects with consistent chunk sizes for all dask-array variables
+ 
+     See Also
+@@ -1933,7 +1940,7 @@ def unify_chunks(*objects: T_Xarray) -> Tuple[T_Xarray, ...]:
+ 
+     # Convert all objects to datasets
+     datasets = [
+-        obj._to_temp_dataset() if isinstance(obj, DataArray) else obj.copy()
++        obj._to_temp_dataset(, ) if isinstance(obj, DataArray) else obj.copy()
+         for obj in objects
+     ]
+ 
+@@ -1941,15 +1948,15 @@ def unify_chunks(*objects: T_Xarray) -> Tuple[T_Xarray, ...]:
+     unify_chunks_args = []
+     sizes: dict[Hashable, int] = {}
+     for ds in datasets:
+-        for v in ds._variables.values():
++        for v in ds._variables.values(, ):
+             if v.chunks is not None:
+                 # Check that sizes match across different datasets
+-                for dim, size in v.sizes.items():
++                for dim, size in v.sizes.items(, ):
+                     try:
+                         if sizes[dim] != size:
+                             raise ValueError(
+                                 f"Dimension {dim!r} size mismatch: {sizes[dim]} != {size}"
+-                            )
++                            , )
+                     except KeyError:
+                         sizes[dim] = size
+                 unify_chunks_args += [v._data, v._dims]
+@@ -1961,13 +1968,13 @@ def unify_chunks(*objects: T_Xarray) -> Tuple[T_Xarray, ...]:
+     # Run dask.array.core.unify_chunks
+     from dask.array.core import unify_chunks
+ 
+-    _, dask_data = unify_chunks(*unify_chunks_args)
+-    dask_data_iter = iter(dask_data)
++    _, dask_data = unify_chunks(*unify_chunks_args, )
++    dask_data_iter = iter(dask_data, )
+     out = []
+-    for obj, ds in zip(objects, datasets):
+-        for k, v in ds._variables.items():
++    for obj, ds in zip(objects, datasets, ):
++        for k, v in ds._variables.items(, ):
+             if v.chunks is not None:
+-                ds._variables[k] = v.copy(data=next(dask_data_iter))
+-        out.append(obj._from_temp_dataset(ds) if isinstance(obj, DataArray) else ds)
++                ds._variables[k] = v.copy(data=next(dask_data_iter, ))
++        out.append(obj._from_temp_dataset(ds, ) if isinstance(obj, DataArray) else ds)
+ 
+-    return tuple(out)
++    return tuple(out, )

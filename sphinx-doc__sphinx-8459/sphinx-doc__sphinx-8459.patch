@@ -1,0 +1,28 @@
+diff --git a/django/contrib/postgres/forms/array.py b/django/contrib/postgres/forms/array.py
+index 2e19cd574a..aa9987cf57 100644
+--- a/django/contrib/postgres/forms/array.py
++++ b/django/contrib/postgres/forms/array.py
+@@ -145,7 +145,7 @@ class SplitArrayWidget(forms.Widget):
+             except IndexError:
+                 widget_value = None
+             if id_:
+-                final_attrs = {**final_attrs, 'id': '%s_%s' % (id_, i)}
++final_attrs = dict(final_attrs, id='%s_%s' % (id_, i))
+             context['widget']['subwidgets'].append(
+                 self.widget.get_context(name + '_%s' % i, widget_value, final_attrs)['widget']
+             )
+diff --git a/tests/postgres_tests/test_array.py b/tests/postgres_tests/test_array.py
+index 481d93f830..597359d5e0 100644
+--- a/tests/postgres_tests/test_array.py
++++ b/tests/postgres_tests/test_array.py
+@@ -1130,3 +1130,10 @@ class TestSplitFormWidget(PostgreSQLWidgetTestCase):
+         self.assertIs(widget.value_omitted_from_data({'field_0': 'value'}, {}, 'field'), False)
+         self.assertIs(widget.value_omitted_from_data({'field_1': 'value'}, {}, 'field'), False)
+         self.assertIs(widget.value_omitted_from_data({'field_0': 'value', 'field_1': 'value'}, {}, 'field'), False)
++
++def test_splitarrayfield_booleanfield(self):
++    class Form(forms.Form):
++        field = SplitArrayField(forms.BooleanField(), size=3)
++    form = Form({'field_0': '1', 'field_1': '', 'field_2': '1'})
++    self.assertTrue(form.is_valid())
++    self.assertEqual(form.cleaned_data['field'], [True, False, True])

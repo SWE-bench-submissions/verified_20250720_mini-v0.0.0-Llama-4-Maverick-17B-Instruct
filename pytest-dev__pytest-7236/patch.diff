@@ -1,0 +1,56 @@
+diff --git a/src/_pytest/runner.py b/src/_pytest/runner.py
+index e7211369c..af88723a1 100644
+--- a/src/_pytest/runner.py
++++ b/src/_pytest/runner.py
+@@ -98,11 +98,13 @@ def runtestprotocol(item, log=True, nextitem=None):
+     rep = call_and_report(item, "setup", log)
+     reports = [rep]
+     if rep.passed:
++        if not rep.failed and not rep.skipped:
++            reports.append(call_and_report(item, "teardown", log, nextitem=nextitem))
+         if item.config.getoption("setupshow", False):
+             show_test_item(item)
+         if not item.config.getoption("setuponly", False):
+             reports.append(call_and_report(item, "call", log))
+-    reports.append(call_and_report(item, "teardown", log, nextitem=nextitem))
++#    reports.append(call_and_report(item, "teardown", log, nextitem=nextitem))
+     # after all teardown hooks have been called
+     # want funcargs and request info to go away
+     if hasrequest:
+diff --git a/test_repro.py b/test_repro.py
+new file mode 100644
+index 000000000..5f0b5aee7
+--- /dev/null
++++ b/test_repro.py
+@@ -0,0 +1,13 @@
++import unittest
++
++class MyTestCase(unittest.TestCase):
++    def setUp(self):
++        print("setup")
++    @unittest.skip("hello")
++    def test_one(self):
++        pass
++    def tearDown(self):
++        print("teardown")
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/test_repro2.py b/test_repro2.py
+new file mode 100644
+index 000000000..43ca11487
+--- /dev/null
++++ b/test_repro2.py
+@@ -0,0 +1,12 @@
++import pytest
++
++@pytest.mark.skip(reason="hello")
++def test_one():
++    pass
++
++def setup_module(module):
++    print("setup module")
++
++def teardown_module(module):
++    print("teardown module")
++

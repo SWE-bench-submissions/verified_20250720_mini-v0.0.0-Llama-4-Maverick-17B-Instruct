@@ -1,0 +1,35 @@
+diff --git a/lib/matplotlib/scale.py b/lib/matplotlib/scale.py
+index b482a664b7..78bb25eaf5 100644
+--- a/lib/matplotlib/scale.py
++++ b/lib/matplotlib/scale.py
+@@ -426,7 +426,7 @@ class LogScale(ScaleBase):
+                              # end up with a visible effect.
+ 
+         return (minpos if vmin <= 0 else vmin,
+-                minpos if vmax <= 0 else vmax)
++                max(vmax, minpos*1e-300))
+ 
+ 
+ class FuncScaleLog(LogScale):
+diff --git a/test_log_scale_inversion.py b/test_log_scale_inversion.py
+new file mode 100644
+index 0000000000..4648a1e02f
+--- /dev/null
++++ b/test_log_scale_inversion.py
+@@ -0,0 +1,12 @@
++import numpy as np
++import matplotlib.pyplot as plt
++
++y = np.linspace(1000e2, 1, 100)
++x = np.exp(-np.linspace(0, 1, y.size))
++
++for yscale in ('linear', 'log'):
++    fig, ax = plt.subplots()
++    ax.plot(x, y)
++    ax.set_yscale(yscale)
++    ax.set_ylim(y.max(), y.min())
++plt.savefig("test_plot.png")
+diff --git a/test_plot.png b/test_plot.png
+new file mode 100644
+index 0000000000..3bbe803282
+Binary files /dev/null and b/test_plot.png differ

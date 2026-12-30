@@ -1,0 +1,48 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+index c268a56724..17a6dbaf9e 100644
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -1095,7 +1095,7 @@ def rc_context(rc=None, fname=None):
+             rcParams.update(rc)
+         yield
+     finally:
+-        dict.update(rcParams, orig)  # Revert to the original rcs.
++        rcParams.update(orig)  # Revert to the original rcs.
+ 
+ 
+ def use(backend, *, force=True):
+diff --git a/lib/matplotlib/test_rc_context.py b/lib/matplotlib/test_rc_context.py
+new file mode 100644
+index 0000000000..12741ff915
+--- /dev/null
++++ b/lib/matplotlib/test_rc_context.py
+@@ -0,0 +1,10 @@
++import matplotlib.pyplot as plt
++from matplotlib import get_backend, rc_context
++
++with rc_context():
++    fig2 = plt.figure()
++before = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
++get_backend()
++after = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
++
++assert before == after, '\n' + before + '\n' + after
+diff --git a/lib/test_rc_context.py b/lib/test_rc_context.py
+new file mode 100644
+index 0000000000..91323e192f
+--- /dev/null
++++ b/lib/test_rc_context.py
+@@ -0,0 +1,13 @@
++import matplotlib.pyplot as plt
++from matplotlib import get_backend, rc_context
++
++with rc_context():
++    fig2 = plt.figure()
++before = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
++get_backend()
++after = f'{id(plt._pylab_helpers.Gcf)} {plt._pylab_helpers.Gcf.figs!r}'
++
++print("Before:", before)
++print("After:", after)
++
++assert before == after, '\n' + before + '\n' + after

@@ -1,0 +1,203 @@
+diff --git a/django/db/migrations/executor.py b/django/db/migrations/executor.py
+index 57042a8690..a366cb43d9 100644
+--- a/django/db/migrations/executor.py
++++ b/django/db/migrations/executor.py
+@@ -254,8 +254,7 @@ class MigrationExecutor:
+         if migration.replaces:
+             for app_label, name in migration.replaces:
+                 self.recorder.record_unapplied(app_label, name)
+-        else:
+-            self.recorder.record_unapplied(migration.app_label, migration.name)
++        self.recorder.record_unapplied(migration.app_label, migration.name)
+         # Report progress
+         if self.progress_callback:
+             self.progress_callback("unapply_success", migration, fake)
+diff --git a/tests/migrations/test_operations.py b/tests/migrations/test_operations.py
+index af9f371da6..5a5e732a96 100644
+--- a/tests/migrations/test_operations.py
++++ b/tests/migrations/test_operations.py
+@@ -10,7 +10,7 @@ from django.db.transaction import atomic
+ from django.test import SimpleTestCase, override_settings, skipUnlessDBFeature
+ from django.test.utils import CaptureQueriesContext
+ 
+-from .models import FoodManager, FoodQuerySet, UnicodeModel
++from tests.models import FoodManager, FoodQuerySet, UnicodeModel
+ from .test_base import OperationTestBase
+ 
+ 
+diff --git a/tests/migrations/models.py b/tests/models.py
+similarity index 100%
+rename from tests/migrations/models.py
+rename to tests/models.py
+diff --git a/tests/migrations/routers.py b/tests/routers.py
+similarity index 100%
+rename from tests/migrations/routers.py
+rename to tests/routers.py
+diff --git a/tests/settings.py b/tests/settings.py
+new file mode 100644
+index 0000000000..eec6dfbb04
+--- /dev/null
++++ b/tests/settings.py
+@@ -0,0 +1,12 @@
++SECRET_KEY = 'fake-key'
++INSTALLED_APPS = [
++    'tests',
++    'django.contrib.auth',
++    'django.contrib.contenttypes',
++]
++DATABASES = {
++    'default': {
++        'ENGINE': 'django.db.backends.sqlite3',
++        'NAME': ':memory:',
++    }
++}
+diff --git a/tests/migrations/test_autodetector.py b/tests/test_autodetector.py
+similarity index 100%
+rename from tests/migrations/test_autodetector.py
+rename to tests/test_autodetector.py
+diff --git a/tests/migrations/test_commands.py b/tests/test_commands.py
+similarity index 99%
+rename from tests/migrations/test_commands.py
+rename to tests/test_commands.py
+index b253192a56..7a41655ac6 100644
+--- a/tests/migrations/test_commands.py
++++ b/tests/test_commands.py
+@@ -17,8 +17,8 @@ from django.db.migrations.exceptions import InconsistentMigrationHistory
+ from django.db.migrations.recorder import MigrationRecorder
+ from django.test import TestCase, override_settings, skipUnlessDBFeature
+ 
+-from .models import UnicodeModel, UnserializableModel
+-from .routers import TestRouter
++from tests.models import UnicodeModel, UnserializableModel
++from tests.routers import TestRouter
+ from .test_base import MigrationTestBase
+ 
+ 
+diff --git a/tests/migrations/test_deprecated_fields.py b/tests/test_deprecated_fields.py
+similarity index 100%
+rename from tests/migrations/test_deprecated_fields.py
+rename to tests/test_deprecated_fields.py
+diff --git a/tests/migrations/test_exceptions.py b/tests/test_exceptions.py
+similarity index 100%
+rename from tests/migrations/test_exceptions.py
+rename to tests/test_exceptions.py
+diff --git a/tests/migrations/test_executor.py b/tests/test_executor.py
+similarity index 98%
+rename from tests/migrations/test_executor.py
+rename to tests/test_executor.py
+index e61d8f1276..f9db91d9a0 100644
+--- a/tests/migrations/test_executor.py
++++ b/tests/test_executor.py
+@@ -11,7 +11,7 @@ from django.test import (
+     SimpleTestCase, modify_settings, override_settings, skipUnlessDBFeature,
+ )
+ 
+-from .test_base import MigrationTestBase
++from tests.migrations.test_base import MigrationTestBase
+ 
+ 
+ @modify_settings(INSTALLED_APPS={'append': 'migrations2'})
+@@ -60,6 +60,7 @@ class ExecutorTests(MigrationTestBase):
+             ],
+         )
+         executor.migrate([("migrations", None)])
++        self.assertFalse(MigrationRecorder(connection).has_record("migrations", "0001_squashed_0002"))
+         # Are the tables gone?
+         self.assertTableNotExists("migrations_author")
+         self.assertTableNotExists("migrations_book")
+@@ -100,6 +101,7 @@ class ExecutorTests(MigrationTestBase):
+             ],
+         )
+         executor.migrate([("migrations", None)])
++        self.assertFalse(MigrationRecorder(connection).has_record("migrations", "0001_squashed_0002"))
+         # Are the tables gone?
+         self.assertTableNotExists("migrations_author")
+         self.assertTableNotExists("migrations_book")
+@@ -137,6 +139,7 @@ class ExecutorTests(MigrationTestBase):
+         # Migrating backwards is also atomic.
+         with self.assertRaisesMessage(RuntimeError, "Abort migration"):
+             executor.migrate([("migrations", None)])
++        self.assertFalse(MigrationRecorder(connection).has_record("migrations", "0001_squashed_0002"))
+         self.assertFalse(Editor.objects.exists())
+ 
+     @override_settings(MIGRATION_MODULES={
+@@ -306,6 +309,7 @@ class ExecutorTests(MigrationTestBase):
+         # And migrate back to clean up the database
+         executor.loader.build_graph()
+         executor.migrate([("migrations", None)])
++        self.assertFalse(MigrationRecorder(connection).has_record("migrations", "0001_squashed_0002"))
+         self.assertTableNotExists("migrations_author")
+         self.assertTableNotExists("migrations_tribble")
+ 
+@@ -345,6 +349,7 @@ class ExecutorTests(MigrationTestBase):
+         # And migrate back to clean up the database
+         executor.loader.build_graph()
+         executor.migrate([("migrations", None)])
++        self.assertFalse(MigrationRecorder(connection).has_record("migrations", "0001_squashed_0002"))
+         self.assertTableNotExists("migrations_author")
+         self.assertTableNotExists("migrations_tribble")
+ 
+diff --git a/tests/migrations/test_graph.py b/tests/test_graph.py
+similarity index 100%
+rename from tests/migrations/test_graph.py
+rename to tests/test_graph.py
+diff --git a/tests/migrations/test_loader.py b/tests/test_loader.py
+similarity index 100%
+rename from tests/migrations/test_loader.py
+rename to tests/test_loader.py
+diff --git a/tests/migrations/test_multidb.py b/tests/test_multidb.py
+similarity index 100%
+rename from tests/migrations/test_multidb.py
+rename to tests/test_multidb.py
+diff --git a/tests/migrations/test_optimizer.py b/tests/test_optimizer.py
+similarity index 99%
+rename from tests/migrations/test_optimizer.py
+rename to tests/test_optimizer.py
+index 0caaf66f9e..09f231cd76 100644
+--- a/tests/migrations/test_optimizer.py
++++ b/tests/test_optimizer.py
+@@ -4,7 +4,7 @@ from django.db.migrations.optimizer import MigrationOptimizer
+ from django.db.migrations.serializer import serializer_factory
+ from django.test import SimpleTestCase
+ 
+-from .models import EmptyManager, UnicodeModel
++from tests.models import EmptyManager, UnicodeModel
+ 
+ 
+ class OptimizerTests(SimpleTestCase):
+diff --git a/tests/migrations/test_questioner.py b/tests/test_questioner.py
+similarity index 100%
+rename from tests/migrations/test_questioner.py
+rename to tests/test_questioner.py
+diff --git a/tests/migrations/test_state.py b/tests/test_state.py
+similarity index 99%
+rename from tests/migrations/test_state.py
+rename to tests/test_state.py
+index 8575ee350c..e2c8480c25 100644
+--- a/tests/migrations/test_state.py
++++ b/tests/test_state.py
+@@ -11,7 +11,7 @@ from django.db.migrations.state import (
+ from django.test import SimpleTestCase, override_settings
+ from django.test.utils import isolate_apps
+ 
+-from .models import (
++from tests.models import (
+     FoodManager, FoodQuerySet, ModelWithCustomBase, NoMigrationFoodManager,
+     UnicodeModel,
+ )
+diff --git a/tests/migrations/test_writer.py b/tests/test_writer.py
+similarity index 99%
+rename from tests/migrations/test_writer.py
+rename to tests/test_writer.py
+index a590ff4398..6e3225493b 100644
+--- a/tests/migrations/test_writer.py
++++ b/tests/test_writer.py
+@@ -25,7 +25,7 @@ from django.utils.functional import SimpleLazyObject
+ from django.utils.timezone import get_default_timezone, get_fixed_timezone, utc
+ from django.utils.translation import gettext_lazy as _
+ 
+-from .models import FoodManager, FoodQuerySet
++from tests.models import FoodManager, FoodQuerySet
+ 
+ 
+ class DeconstructibleInstances:

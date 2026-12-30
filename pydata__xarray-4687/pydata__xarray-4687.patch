@@ -1,0 +1,21 @@
+diff --git a/tests/forms_tests/tests/tests.py b/tests/forms_tests/tests/tests.py
+index 18b4c58b5e..22d20f5f28 100644
+--- a/tests/forms_tests/tests/tests.py
++++ b/tests/forms_tests/tests/tests.py
+@@ -68,6 +68,16 @@ class TestTicket14567(TestCase):
+         # While we're at it, test whether a QuerySet is returned if there *is* a value.
+         self.assertIsInstance(form.cleaned_data['multi_choice'], models.query.QuerySet)
+ 
++    def test_union_queryset(self):
++        option1 = ChoiceOptionModel.objects.create(name="option1")
++        option2 = ChoiceOptionModel.objects.create(name="option2")
++        queryset = ChoiceOptionModel.objects.filter(id=option1.id).union(ChoiceOptionModel.objects.filter(id=option2.id))
++        form = OptionalMultiChoiceModelForm({"multi_choice_optional": "", "multi_choice": [option1.id]})
++        form.fields["multi_choice_optional"].queryset = queryset
++        self.assertTrue(form.is_valid())
++        self.assertEqual(list(form.cleaned_data["multi_choice_optional"]), [])
++        self.assertEqual(list(form.cleaned_data["multi_choice"]), [option1])
++
+ 
+ class ModelFormCallableModelDefault(TestCase):
+     def test_no_empty_option(self):

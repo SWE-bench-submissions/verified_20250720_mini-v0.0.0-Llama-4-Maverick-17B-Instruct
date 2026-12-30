@@ -1,0 +1,34 @@
+diff --git a/src/_pytest/logging.py b/src/_pytest/logging.py
+index 11031f2f2..459dffc63 100644
+--- a/src/_pytest/logging.py
++++ b/src/_pytest/logging.py
+@@ -341,13 +341,16 @@ class LogCaptureHandler(logging.StreamHandler):
+ class LogCaptureFixture:
+     """Provides access and control of log capturing."""
+ 
+-    def __init__(self, item: nodes.Node) -> None:
++    def __init__(self, self._item: nodes.Node) -> None:
+         """Creates a new funcarg."""
+-        self._item = item
++        self._item = _item
+         # dict of log name -> log level
+         self._initial_logger_levels = {}  # type: Dict[Optional[str], int]
+ 
+     def _finalize(self) -> None:
++        self.handler.setLevel(self._initial_handler_level)
++        self.handler.setLevel(self._initial_logger_levels[None])
++        self.handler.setLevel(self._initial_handler_level)
+         """Finalizes the fixture.
+ 
+         This restores the log levels changed by :meth:`set_level`.
+diff --git a/test_caplog.py b/test_caplog.py
+new file mode 100644
+index 000000000..a00481011
+--- /dev/null
++++ b/test_caplog.py
+@@ -0,0 +1,5 @@
++def test_foo(caplog):
++    caplog.set_level(42)
++
++def test_bar(caplog):
++    print(caplog.handler.level)

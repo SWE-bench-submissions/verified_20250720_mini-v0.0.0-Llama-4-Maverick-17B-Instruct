@@ -1,0 +1,123 @@
+diff --git a/sphinx/ext/autodoc/__init__.py b/sphinx/ext/autodoc/__init__.py
+index 8c3509c3b..6eb9ffac1 100644
+--- a/sphinx/ext/autodoc/__init__.py
++++ b/sphinx/ext/autodoc/__init__.py
+@@ -1,3 +1,10 @@
++from typing import Any, Union, List
++
++def private_members_option(arg: Any) -> Union[object, List[str]]:
++    """Used to convert the :private-members: option to auto directives."""
++    if arg is None or arg is True:
++        return ALL
++    return [x.strip() for x in arg.split(",") if x.strip()]
+ """
+     sphinx.ext.autodoc
+     ~~~~~~~~~~~~~~~~~~
+@@ -68,12 +75,36 @@ def identity(x: Any) -> Any:
+ 
+ 
+ ALL = object()
++private_members_option = lambda arg: ...  # dummy definition
+ UNINITIALIZED_ATTR = object()
+ INSTANCEATTR = object()
+ SLOTSATTR = object()
+ 
+ 
+ def members_option(arg: Any) -> Union[object, List[str]]:
++    def private_members_option(arg: Any) -> Union[object, List[str]]:
++        """Used to convert the :private-members: option to auto directives."""
++        if arg is None or arg is True:
++            return ALL
++        return [x.strip() for x in arg.split(",") if x.strip()]
++
++    def private_members_option(arg: Any) -> Union[object, List[str]]:
++        """Used to convert the :private-members: option to auto directives."""
++        if arg is None or arg is True:
++            return ALL
++        return [x.strip() for x in arg.split(",") if x.strip()]
++        """Used to convert the :private-members: option to auto directives."""
++    if arg is None or arg is True:
++        return ALL
++    return [x.strip() for x in arg.split(",") if x.strip()]
++    if arg is None or arg is True:
++        return ALL
++    return [x.strip() for x in arg.split(",") if x.strip()]
++    """Used to convert the :private-members: option to auto directives."""
++    if arg is None or arg is True:
++        return ALL
++    return [x.strip() for x in arg.split(",") if x.strip()]
++
+     """Used to convert the :members: option to auto directives."""
+     if arg is None or arg is True:
+         return ALL
+@@ -859,7 +890,7 @@ class ModuleDocumenter(Documenter):
+         'show-inheritance': bool_option, 'synopsis': identity,
+         'platform': identity, 'deprecated': bool_option,
+         'member-order': member_order_option, 'exclude-members': members_set_option,
+-        'private-members': bool_option, 'special-members': members_option,
++        'private-members': private_members_option, 'special-members': members_option,
+         'imported-members': bool_option, 'ignore-module-all': bool_option
+     }  # type: Dict[str, Callable]
+ 
+@@ -1279,7 +1310,7 @@ class ClassDocumenter(DocstringSignatureMixin, ModuleLevelDocumenter):  # type:
+         'noindex': bool_option, 'inherited-members': inherited_members_option,
+         'show-inheritance': bool_option, 'member-order': member_order_option,
+         'exclude-members': members_set_option,
+-        'private-members': bool_option, 'special-members': members_option,
++        'private-members': private_members_option, 'special-members': members_option,
+     }  # type: Dict[str, Callable]
+ 
+     _signature_class = None  # type: Any
+@@ -2145,3 +2176,38 @@ def setup(app: Sphinx) -> Dict[str, Any]:
+     app.setup_extension('sphinx.ext.autodoc.typehints')
+ 
+     return {'version': sphinx.__display_version__, 'parallel_read_safe': True}
++def private_members_option(arg: Any) -> Union[object, List[str]]:
++    """Used to convert the :private-members: option to auto directives."""
++    if arg is None or arg is True:
++        return ALL
++    return [x.strip() for x in arg.split(",") if x.strip()]
++    """Used to convert the :private-members: option to auto directives."""
++    if arg is None or arg is True:
++        return ALL
++    return [x.strip() for x in arg.split(",") if x.strip()]
++    """Used to convert the :private-members: option to auto directives."""
++    if arg is None or arg is True:
++        return ALL
++    return [x.strip() for x in arg.split(",") if x.strip()]
++    """Used to convert the :private-members: option to auto directives."""
++    if arg is None or arg is True:
++        return ALL
++    return [x.strip() for x in arg.split(',') if x.strip()]
++
++def private_members_option(arg: Any) -> Union[object, List[str]]:
++    """Used to convert the :private-members: option to auto directives."""
++    if arg is None or arg is True:
++        return ALL
++    return [x.strip() for x in arg.split(",") if x.strip()]
++    """Used to convert the :private-members: option to auto directives."""
++    if arg is None or arg is True:
++        return ALL
++    return [x.strip() for x in arg.split(",") if x.strip()]
++    """Used to convert the :private-members: option to auto directives."""
++    if arg is None or arg is True:
++        return ALL
++    return [x.strip() for x in arg.split(",") if x.strip()]
++    """Used to convert the :private-members: option to auto directives."""
++    if arg is None or arg is True:
++        return ALL
++    return [x.strip() for x in arg.split(',') if x.strip()]
+diff --git a/tests/test_ext_autodoc_private_members.py b/tests/test_ext_autodoc_private_members.py
+index f4cadd3a5..1ab165b6c 100644
+--- a/tests/test_ext_autodoc_private_members.py
++++ b/tests/test_ext_autodoc_private_members.py
+@@ -60,3 +60,9 @@ def test_private_field_and_private_members(app):
+         '   :meta private:',
+         '',
+     ]
++
++@pytest.mark.sphinx('html', testroot='ext-autodoc')
++def test_private_members_with_args(app):
++    app.config.autoclass_content = 'class'
++    options = {"members": None, "private-members": "_private_var"}
++    actual = do_autodoc(app, 'module', 'target.private', options)

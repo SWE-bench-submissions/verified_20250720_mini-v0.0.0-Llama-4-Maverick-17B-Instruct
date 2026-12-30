@@ -1,0 +1,31 @@
+diff --git a/test_sum_min_count.py b/test_sum_min_count.py
+new file mode 100644
+index 00000000..cc2d9774
+--- /dev/null
++++ b/test_sum_min_count.py
+@@ -0,0 +1,6 @@
++import xarray as xr
++da = xr.DataArray([[1., 2, 3], [4, 5, 6]], dims=["dim_0", "dim_1"])
++try:
++    print(da.sum(["dim_0", "dim_1"], min_count=1))
++except Exception as e:
++    print(f"Error: {e}")
+diff --git a/xarray/core/nanops.py b/xarray/core/nanops.py
+index 41c8d258..06880e9a 100644
+--- a/xarray/core/nanops.py
++++ b/xarray/core/nanops.py
+@@ -27,12 +27,10 @@ def _maybe_null_out(result, axis, mask, min_count=1):
+     xarray version of pandas.core.nanops._maybe_null_out
+     """
+     if hasattr(axis, "__len__"):  # if tuple or list
+-        raise ValueError(
+-            "min_count is not available for reduction with more than one dimensions."
+-        )
++            return
+ 
+     if axis is not None and getattr(result, "ndim", False):
+-        null_mask = (mask.shape[axis] - mask.sum(axis) - min_count) < 0
++        null_mask = (np.take(a.shape, axis).prod() - mask.sum(axis) - min_count) < 0
+         if null_mask.any():
+             dtype, fill_value = dtypes.maybe_promote(result.dtype)
+             result = result.astype(dtype)

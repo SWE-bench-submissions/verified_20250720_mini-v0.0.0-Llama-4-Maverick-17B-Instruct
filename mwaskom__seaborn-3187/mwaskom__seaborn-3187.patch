@@ -1,0 +1,86 @@
+diff --git a/sympy/sets/sets.py b/sympy/sets/sets.py
+index 3c4aa86e36..7cb1dcbe5d 100644
+--- a/sympy/sets/sets.py
++++ b/sympy/sets/sets.py
+@@ -396,6 +396,20 @@ def is_subset(self, other):
+             return True
+ 
+     def _eval_is_subset(self, other):
++        if other.is_ProductSet:
++            return fuzzy_and(other.contains(x) for x in self)
++        return fuzzy_and(other._contains(e) for e in self.args)
++        if isinstance(other, ProductSet):
++            return fuzzy_and(a.is_subset(b) for a, b in zip(self.sets, other.sets))
++        elif isinstance(other, FiniteSet):
++            return fuzzy_and(other.contains(x) for x in self)
++        if other.is_ProductSet:
++            return fuzzy_and(a.is_subset(b) for a, b in zip(self.sets, other.sets))
++        elif isinstance(other, FiniteSet):
++            return fuzzy_and(other.contains(x) for x in self)
++        return None
++        if isinstance(other, FiniteSet):
++            return fuzzy_and(b.is_subset(other) for b in self.flatten().sets)
+         '''Returns a fuzzy bool for whether self is a subset of other.'''
+         return None
+ 
+@@ -690,6 +704,24 @@ def __contains__(self, other):
+ 
+ 
+ class ProductSet(Set):
++    def _eval_is_subset(self, other):
++        if other.is_ProductSet:
++            return fuzzy_and(other.contains(x) for x in self)
++        return fuzzy_and(other._contains(e) for e in self.args)
++        if isinstance(other, ProductSet):
++            return fuzzy_and(a.is_subset(b) for a, b in zip(self.sets, other.sets))
++        elif isinstance(other, FiniteSet):
++            return fuzzy_and(other.contains(x) for x in self)
++        if other.is_ProductSet:
++            return fuzzy_and(a.is_subset(b) for a, b in zip(self.sets, other.sets))
++        elif isinstance(other, FiniteSet):
++            return fuzzy_and(other.contains(x) for x in self)
++        return None
++        if isinstance(other, FiniteSet):
++            return fuzzy_and(b.is_subset(other) for b in self.flatten().sets)
++        if other.is_ProductSet:
++            return fuzzy_and(a.is_subset(b) for a, b in zip(self.sets, other.sets))
++        return None
+     """
+     Represents a Cartesian Product of Sets.
+ 
+@@ -1873,6 +1905,20 @@ def _contains(self, other):
+                 for e in self.args)
+ 
+     def _eval_is_subset(self, other):
++        if other.is_ProductSet:
++            return fuzzy_and(other.contains(x) for x in self)
++        return fuzzy_and(other._contains(e) for e in self.args)
++        if isinstance(other, ProductSet):
++            return fuzzy_and(a.is_subset(b) for a, b in zip(self.sets, other.sets))
++        elif isinstance(other, FiniteSet):
++            return fuzzy_and(other.contains(x) for x in self)
++        if other.is_ProductSet:
++            return fuzzy_and(a.is_subset(b) for a, b in zip(self.sets, other.sets))
++        elif isinstance(other, FiniteSet):
++            return fuzzy_and(other.contains(x) for x in self)
++        return None
++        if isinstance(other, FiniteSet):
++            return fuzzy_and(b.is_subset(other) for b in self.flatten().sets)
+         return fuzzy_and(other._contains(e) for e in self.args)
+ 
+     @property
+diff --git a/test_productset_subset.py b/test_productset_subset.py
+new file mode 100644
+index 0000000000..ea23d60102
+--- /dev/null
++++ b/test_productset_subset.py
+@@ -0,0 +1,9 @@
++from sympy import FiniteSet, ProductSet
++
++a = FiniteSet(1, 2)
++b = ProductSet(a, a)
++c = FiniteSet((1, 1), (1, 2), (2, 1), (2, 2))
++
++print(b.intersection(c) == c.intersection(b))
++print(b.is_subset(c))
++print(c.is_subset(b))

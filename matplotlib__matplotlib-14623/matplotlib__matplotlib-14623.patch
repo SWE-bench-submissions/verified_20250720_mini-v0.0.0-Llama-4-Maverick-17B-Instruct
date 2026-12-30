@@ -1,0 +1,38 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index d69c24419b..aea1abdd1c 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -1643,6 +1643,9 @@ class Query(BaseExpression):
+             return col
+ 
+     def split_exclude(self, filter_expr, can_reuse, names_with_path):
++        alias = filter_expr[0].split("__")[0]
++        if alias in self._filtered_relations:
++            raise ValueError("Cannot use exclude with FilteredRelation")
+         """
+         When doing an exclude against any kind of N-to-many relation, we need
+         to use a subquery. This method constructs the nested query, given the
+diff --git a/test_split_exclude.py b/test_split_exclude.py
+new file mode 100644
+index 0000000000..aa25a1e57c
+--- /dev/null
++++ b/test_split_exclude.py
+@@ -0,0 +1,18 @@
++from django.db.models.sql.query import Query
++from django.db.models.query_utils import FilteredRelation
++
++class MyModel:
++    _meta = type("Meta", (), {})
++
++def test_split_exclude():
++    query = Query(MyModel)
++    query._filtered_relations = {'alias': FilteredRelation('relation')}
++    
++    try:
++        query.split_exclude(('alias__isnull', True), set(), [])
++    except ValueError as e:
++        print(e)
++    else:
++        print("No ValueError raised")
++
++test_split_exclude()

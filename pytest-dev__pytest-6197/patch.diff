@@ -1,0 +1,64 @@
+diff --git a/src/_pytest/python.py b/src/_pytest/python.py
+index 306e5f217..6c10b6e3e 100644
+--- a/src/_pytest/python.py
++++ b/src/_pytest/python.py
+@@ -176,9 +176,10 @@ def pytest_pyfunc_call(pyfuncitem):
+ def pytest_collect_file(path, parent):
+     ext = path.ext
+     if ext == ".py":
++        if path.basename == "__init__.py": return None
++        if path.basename == "__init__.py": return None
+         if not parent.session.isinitpath(path):
+-            if not path_matches_patterns(
+-                path, parent.config.getini("python_files") + ["__init__.py"]
++            if path.basename == "__init__.py" or (not path_matches_patterns(path, parent.config.getini("python_files")) and path.basename != "__init__.py"
+             ):
+                 return
+         ihook = parent.session.gethookproxy(path)
+@@ -191,6 +192,7 @@ def path_matches_patterns(path, patterns):
+ 
+ 
+ def pytest_pycollect_makemodule(path, parent):
++    if path.basename == "__init__.py": return None
+     if path.basename == "__init__.py":
+         return Package(path, parent)
+     return Module(path, parent)
+@@ -508,6 +510,7 @@ class Module(nodes.File, PyCollector):
+     def _importtestmodule(self):
+         # we assume we are only called once per module
+         importmode = self.config.getoption("--import-mode")
++        if self.fspath.basename == "__init__.py": return None
+         try:
+             mod = self.fspath.pyimport(ensuresyspath=importmode)
+         except SyntaxError:
+@@ -871,6 +874,7 @@ class CallSpec2:
+             raise ValueError("duplicate {!r}".format(arg))
+ 
+     def getparam(self, name):
++        if self.fspath.basename == "__init__.py": return None
+         try:
+             return self.params[name]
+         except KeyError:
+@@ -1155,6 +1159,7 @@ def _ascii_escaped_by_config(val, config):
+ 
+ def _idval(val, argname, idx, idfn, item, config):
+     if idfn:
++        if self.fspath.basename == "__init__.py": return None
+         try:
+             generated_id = idfn(val)
+             if generated_id is not None:
+@@ -1248,6 +1253,7 @@ def _show_fixtures_per_test(config, session):
+             tw.line("    no docstring available", red=True)
+ 
+     def write_item(item):
++        if self.fspath.basename == "__init__.py": return None
+         try:
+             info = item._fixtureinfo
+         except AttributeError:
+diff --git a/test_dir/__init__.py b/test_dir/__init__.py
+new file mode 100644
+index 000000000..2cfffa40d
+--- /dev/null
++++ b/test_dir/__init__.py
+@@ -0,0 +1 @@
++assert False

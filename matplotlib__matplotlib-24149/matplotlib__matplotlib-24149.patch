@@ -1,0 +1,49 @@
+diff --git a/django/forms/models.py b/django/forms/models.py
+index 5edbbd376f..4a25a65383 100644
+--- a/django/forms/models.py
++++ b/django/forms/models.py
+@@ -48,8 +48,11 @@ def construct_instance(form, instance, fields=None, exclude=None):
+             continue
+         # Leave defaults for fields that aren't in POST data, except for
+         # checkbox inputs because they don't appear in POST data if not checked.
+-        if (f.has_default() and
+-                form[f.name].field.widget.value_omitted_from_data(form.data, form.files, form.add_prefix(f.name))):
++        if form[f.name].field.widget.value_omitted_from_data(form.data, form.files, form.add_prefix(f.name)):
++            continue
++        if form[f.name].field.widget.value_omitted_from_data(form.data, form.files, form.add_prefix(f.name)):
++            continue
++        if form[f.name].field.widget.value_omitted_from_data(form.data, form.files, form.add_prefix(f.name)):
+             continue
+         # Defer saving file-type fields until after the other fields, so a
+         # callable upload_to can use the values from other fields.
+diff --git a/tests/model_forms/tests.py b/tests/model_forms/tests.py
+index 3893eb334c..1d33a7715a 100644
+--- a/tests/model_forms/tests.py
++++ b/tests/model_forms/tests.py
+@@ -172,6 +172,11 @@ class CustomErrorMessageForm(forms.ModelForm):
+ 
+ 
+ class ModelFormBaseTest(TestCase):
++    def test_cleaned_data_overwrites_default(self):
++        form = modelform_factory(Person, fields="__all__")({"name": "John Doe"})
++        self.assertTrue(form.is_valid())
++        instance = construct_instance(form, Person())
++        self.assertEqual(instance.name, "John Doe")
+     def test_base_form(self):
+         self.assertEqual(list(BaseCategoryForm.base_fields), ['name', 'slug', 'url'])
+ 
+diff --git a/tests/settings.py b/tests/settings.py
+new file mode 100644
+index 0000000000..716fa6a6df
+--- /dev/null
++++ b/tests/settings.py
+@@ -0,0 +1,9 @@
++SECRET_KEY = 'not_a_secret'
++DATABASES = {
++    "default": {
++        "ENGINE": "django.db.backends.sqlite3",
++    }
++}
++INSTALLED_APPS = [
++    'tests.model_forms',
++]

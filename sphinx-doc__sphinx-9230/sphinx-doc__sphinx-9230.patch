@@ -1,0 +1,279 @@
+diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py
+index 90fc31bee5..4fffbb964c 100644
+--- a/django/db/migrations/operations/models.py
++++ b/django/db/migrations/operations/models.py
+@@ -30,6 +30,55 @@ class ModelOperation(Operation):
+         return name.lower() == self.name_lower
+ 
+     def reduce(self, operation, app_label):
++        if isinstance(operation, AlterModelManagers):
++            return [
++                CreateModel(
++                    self.name,
++                    self.fields,
++                    options=self.options,
++                    bases=self.bases,
++                    managers=operation.managers,
++                ),
++            ]
++        if isinstance(operation, AlterModelManagers):
++            return [
++                CreateModel(
++                    self.name,
++                    self.fields,
++                    options=self.options,
++                    bases=self.bases,
++                    managers=operation.managers,
++                ),
++            ]
++        elif isinstance(operation, AlterModelManagers):
++            return [
++                CreateModel(
++                    self.name,
++                    self.fields,
++                    self.options,
++                    self.bases,
++                    operation.managers,
++                ),
++            ]
++            return [
++                CreateModel(
++                    self.name,
++                    self.fields,
++                    self.options,
++                    self.bases,
++                    operation.managers,
++                ),
++            ]
++        elif isinstance(operation, AlterModelManagers):
++            return [
++                CreateModel(
++                    self.name,
++                    self.fields,
++                    self.options,
++                    self.bases,
++                    operation.managers,
++            ),
++        ]
+         return super().reduce(operation, app_label) or self.can_reduce_through(
+             operation, app_label
+         )
+@@ -134,6 +183,46 @@ class CreateModel(ModelOperation):
+         return False
+ 
+     def reduce(self, operation, app_label):
++        if isinstance(operation, AlterModelManagers):
++            return [
++                CreateModel(
++                    self.name,
++                    self.fields,
++                    options=self.options,
++                    bases=self.bases,
++                    managers=operation.managers,
++                ),
++            ]
++        elif isinstance(operation, AlterModelManagers):
++            return [
++                CreateModel(
++                    self.name,
++                    self.fields,
++                    self.options,
++                    self.bases,
++                    operation.managers,
++                ),
++            ]
++\n        elif isinstance(operation, AlterModelManagers):
++            return [
++                CreateModel(
++                    self.name,
++                    self.fields,
++                    self.options,
++                    self.bases,
++                    operation.managers,
++                ),
++            ]
++        elif isinstance(operation, AlterModelManagers):
++            return [
++                CreateModel(
++                    self.name,
++                    self.fields,
++                    self.options,
++                    self.bases,
++                    operation.managers,
++            ),
++        ]
+         if (
+             isinstance(operation, DeleteModel)
+             and self.name_lower == operation.name_lower
+@@ -230,6 +319,16 @@ class CreateModel(ModelOperation):
+                     ),
+                 ]
+             elif isinstance(operation, RemoveField):
++        elif isinstance(operation, AlterModelManagers):
++            return [
++                CreateModel(
++                    self.name,
++                    self.fields,
++                    options=self.options,
++                    bases=self.bases,
++                    managers=operation.managers,
++                ),
++            ]
+                 options = self.options.copy()
+                 for option_name in ("unique_together", "index_together"):
+                     option = options.pop(option_name, None)
+@@ -439,6 +538,46 @@ class RenameModel(ModelOperation):
+         return "rename_%s_%s" % (self.old_name_lower, self.new_name_lower)
+ 
+     def reduce(self, operation, app_label):
++        if isinstance(operation, AlterModelManagers):
++            return [
++                CreateModel(
++                    self.name,
++                    self.fields,
++                    options=self.options,
++                    bases=self.bases,
++                    managers=operation.managers,
++                ),
++            ]
++        elif isinstance(operation, AlterModelManagers):
++            return [
++                CreateModel(
++                    self.name,
++                    self.fields,
++                    self.options,
++                    self.bases,
++                    operation.managers,
++                ),
++            ]
++\n        elif isinstance(operation, AlterModelManagers):
++            return [
++                CreateModel(
++                    self.name,
++                    self.fields,
++                    self.options,
++                    self.bases,
++                    operation.managers,
++                ),
++            ]
++        elif isinstance(operation, AlterModelManagers):
++            return [
++                CreateModel(
++                    self.name,
++                    self.fields,
++                    self.options,
++                    self.bases,
++                    operation.managers,
++            ),
++        ]
+         if (
+             isinstance(operation, RenameModel)
+             and self.new_name_lower == operation.old_name_lower
+@@ -458,6 +597,46 @@ class RenameModel(ModelOperation):
+ 
+ class ModelOptionOperation(ModelOperation):
+     def reduce(self, operation, app_label):
++        if isinstance(operation, AlterModelManagers):
++            return [
++                CreateModel(
++                    self.name,
++                    self.fields,
++                    options=self.options,
++                    bases=self.bases,
++                    managers=operation.managers,
++                ),
++            ]
++        elif isinstance(operation, AlterModelManagers):
++            return [
++                CreateModel(
++                    self.name,
++                    self.fields,
++                    self.options,
++                    self.bases,
++                    operation.managers,
++                ),
++            ]
++\n        elif isinstance(operation, AlterModelManagers):
++            return [
++                CreateModel(
++                    self.name,
++                    self.fields,
++                    self.options,
++                    self.bases,
++                    operation.managers,
++                ),
++            ]
++        elif isinstance(operation, AlterModelManagers):
++            return [
++                CreateModel(
++                    self.name,
++                    self.fields,
++                    self.options,
++                    self.bases,
++                    operation.managers,
++            ),
++        ]
+         if (
+             isinstance(operation, (self.__class__, DeleteModel))
+             and self.name_lower == operation.name_lower
+diff --git a/test_migration_optimization.py b/test_migration_optimization.py
+new file mode 100644
+index 0000000000..0c58685c9c
+--- /dev/null
++++ b/test_migration_optimization.py
+@@ -0,0 +1,27 @@
++from django.db import migrations, models
++
++class Migration(migrations.Migration):
++    operations = [
++        migrations.CreateModel(
++            name='MyModel',
++            fields=[
++                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
++            ],
++        ),
++        migrations.AlterModelManagers(
++            name='MyModel',
++            managers=[
++                ('objects', models.Manager()),
++            ],
++        ),
++    ]
++
++print("Original Operations:")
++for operation in Migration.operations:
++    print(operation)
++
++optimized_operations = migrations.MigrationOptimizer().optimize(Migration.operations, 'myapp')
++
++print("\nOptimized Operations:")
++for operation in optimized_operations:
++    print(operation)
+diff --git a/test_optimization.py b/test_optimization.py
+new file mode 100644
+index 0000000000..23fb8d812d
+--- /dev/null
++++ b/test_optimization.py
+@@ -0,0 +1,22 @@
++from django.db import migrations, models
++
++class Migration(migrations.Migration):
++    operations = [
++        migrations.CreateModel(
++            name='MyModel',
++            fields=[
++                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
++            ],
++        ),
++        migrations.AlterModelManagers(
++            name='MyModel',
++            managers=[
++                ('objects', models.Manager()),
++            ],
++        ),
++    ]
++
++optimized_operations = migrations.MigrationOptimizer().optimize(Migration.operations, 'myapp')
++
++for operation in optimized_operations:
++    print(operation)

@@ -1,0 +1,97 @@
+diff --git a/astropy/nddata/mixins/ndarithmetic.py b/astropy/nddata/mixins/ndarithmetic.py
+index 4153dfccb2..a50d582284 100644
+--- a/astropy/nddata/mixins/ndarithmetic.py
++++ b/astropy/nddata/mixins/ndarithmetic.py
+@@ -328,7 +328,7 @@ class NDArithmeticMixin:
+             kwargs["mask"] = None
+         elif handle_mask in ["ff", "first_found"]:
+             if self.mask is None:
+-                kwargs["mask"] = deepcopy(operand.mask)
++                kwargs["mask"] = deepcopy(None if not hasattr(operand, "mask") else operand.mask)
+             else:
+                 kwargs["mask"] = deepcopy(self.mask)
+         else:
+@@ -514,17 +514,24 @@ class NDArithmeticMixin:
+         """
+         # If only one mask is present we need not bother about any type checks
+         if (
+-            self.mask is None and operand is not None and operand.mask is None
++            self.mask is None and operand is not None and None if not hasattr(operand, "mask") else operand.mask is None
+         ) or handle_mask is None:
+             return None
+         elif self.mask is None and operand is not None:
+             # Make a copy so there is no reference in the result.
+-            return deepcopy(operand.mask)
++            return deepcopy(None if not hasattr(operand, "mask") else operand.mask)
+         elif operand is None:
++            if None if not hasattr(operand, "mask") else operand.mask is None:
++                return deepcopy(self.mask)
+             return deepcopy(self.mask)
+         else:
+             # Now lets calculate the resulting mask (operation enforces copy)
+-            return handle_mask(self.mask, operand.mask, **kwds)
++        if None if not hasattr(operand, "mask") else operand.mask is None:
++            return deepcopy(self.mask)
++            return if None if not hasattr(operand, "mask") else operand.mask is None:
++                return deepcopy(self.mask)
++            else:
++                return handle_mask(self.mask, None if not hasattr(operand, "mask") else operand.mask, **kwds)
+ 
+     def _arithmetic_wcs(self, operation, operand, compare_wcs, **kwds):
+         """
+diff --git a/modify_ndarithmetic.py b/modify_ndarithmetic.py
+new file mode 100644
+index 0000000000..f00ffe94f1
+--- /dev/null
++++ b/modify_ndarithmetic.py
+@@ -0,0 +1,7 @@
++with open('./astropy/nddata/mixins/ndarithmetic.py', 'r') as file:
++    content = file.read()
++
++content = content.replace('operand.mask', 'None if not hasattr(operand, "mask") else operand.mask')
++
++with open('./astropy/nddata/mixins/ndarithmetic.py', 'w') as file:
++    file.write(content)
+diff --git a/test_arithmetic_mask.py b/test_arithmetic_mask.py
+new file mode 100644
+index 0000000000..c5314311b4
+--- /dev/null
++++ b/test_arithmetic_mask.py
+@@ -0,0 +1,14 @@
++import numpy as np
++from astropy.nddata.mixins.ndarithmetic import NDArithmeticMixin
++
++class TestClass(NDArithmeticMixin):
++    def __init__(self, mask):
++        self.mask = mask
++
++self_mask = np.array([1, 0, 1])
++operand_mask = np.array([0, 1, 1])
++
++test_instance = TestClass(self_mask)
++
++operand_none_mask = TestClass(None)
++print(test_instance._arithmetic_mask(np.multiply, operand_none_mask, np.bitwise_or))
+diff --git a/test_nddata_ref_mask_propagation.py b/test_nddata_ref_mask_propagation.py
+new file mode 100644
+index 0000000000..45b090614e
+--- /dev/null
++++ b/test_nddata_ref_mask_propagation.py
+@@ -0,0 +1,17 @@
++import numpy as np
++from astropy.nddata import NDDataRef
++
++array = np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]])
++mask = np.array([[0, 1, 64], [8, 0, 1], [2, 1, 0]])
++
++nref_nomask = NDDataRef(array)
++nref_mask = NDDataRef(array, mask=mask)
++
++result1 = nref_nomask.multiply(1., handle_mask=np.bitwise_or)
++print(result1.mask)
++
++result2 = nref_mask.multiply(1., handle_mask=np.bitwise_or)
++print(result2.mask)
++
++result3 = nref_mask.multiply(nref_nomask, handle_mask=np.bitwise_or)
++print(result3.mask)
