@@ -1,0 +1,38 @@
+diff --git a/sympy/core/numbers.py b/sympy/core/numbers.py
+index 52f7ea45ad..4d7e2a5851 100644
+--- a/sympy/core/numbers.py
++++ b/sympy/core/numbers.py
+@@ -1625,7 +1625,13 @@ def __new__(cls, p, q=None, gcd=None):
+             q = 1
+             gcd = 1
+ 
++        p = sympify(p)
++        q = sympify(q)
+         if not isinstance(p, SYMPY_INTS):
++            try:
++                p = sympify(p)
++            except (SympifyError, SyntaxError):
++                raise TypeError(f"Invalid input for p: {p}")
+             p = Rational(p)
+             q *= p.q
+             p = p.p
+@@ -1633,6 +1639,10 @@ def __new__(cls, p, q=None, gcd=None):
+             p = int(p)
+ 
+         if not isinstance(q, SYMPY_INTS):
++            try:
++                q = sympify(q)
++            except (SympifyError, SyntaxError):
++                raise TypeError(f"Invalid input for q: {q}")
+             q = Rational(q)
+             p *= q.q
+             q = q.p
+diff --git a/test_rational.py b/test_rational.py
+new file mode 100644
+index 0000000000..41b7faf598
+--- /dev/null
++++ b/test_rational.py
+@@ -0,0 +1,3 @@
++from sympy import Rational
++print(Rational('0.5', '100'))
++print(Rational(0.5, 100))

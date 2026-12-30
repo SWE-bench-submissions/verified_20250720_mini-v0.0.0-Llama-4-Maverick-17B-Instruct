@@ -1,0 +1,38 @@
+diff --git a/sympy/parsing/sympy_parser.py b/sympy/parsing/sympy_parser.py
+index 52711d1324..9432b93f11 100644
+--- a/sympy/parsing/sympy_parser.py
++++ b/sympy/parsing/sympy_parser.py
+@@ -1100,7 +1100,23 @@ def evaluateFalse(s: str):
+ 
+ 
+ class EvaluateFalseTransformer(ast.NodeTransformer):
++    def visit_Compare(self, node):
++        """Recursively apply EvaluateFalseTransformer to comparison nodes."""
++        node = self.generic_visit(node)
++        ops = [self.operators[type(op)] for op in node.ops]
++        left = ast.unparse(node.left)
++        comparators = [ast.unparse(comparator) for comparator in node.comparators]
++        new_node = f"{ops[0]}({left}, {comparators[0]}, evaluate=False)"
++        for i in range(1, len(ops)):
++            new_node = f"{ops[i]}({new_node}, {comparators[i]}, evaluate=False)"
++        return ast.parse(new_node).body[0].value
+     operators = {
++        ast.Eq: "Eq",
++        ast.NotEq: "Ne",
++        ast.Lt: "Lt",
++        ast.Gt: "Gt",
++        ast.LtE: "Le",
++        ast.GtE: "Ge",
+         ast.Add: 'Add',
+         ast.Mult: 'Mul',
+         ast.Pow: 'Pow',
+diff --git a/test_parse_expr.py b/test_parse_expr.py
+new file mode 100644
+index 0000000000..5bdb322455
+--- /dev/null
++++ b/test_parse_expr.py
+@@ -0,0 +1,4 @@
++from sympy.parsing.sympy_parser import parse_expr
++
++expr = parse_expr('1 < 2', evaluate=False)
++print(expr)

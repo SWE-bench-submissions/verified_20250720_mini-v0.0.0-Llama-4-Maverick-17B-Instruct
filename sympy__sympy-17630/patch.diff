@@ -1,0 +1,254 @@
+diff --git a/sympy/matrices/expressions/blockmatrix.py b/sympy/matrices/expressions/blockmatrix.py
+index 95302a05ca..8a57467117 100644
+--- a/sympy/matrices/expressions/blockmatrix.py
++++ b/sympy/matrices/expressions/blockmatrix.py
+@@ -22,6 +22,7 @@
+ 
+ class BlockMatrix(MatrixExpr):
+     """A BlockMatrix is a Matrix comprised of other matrices.
++    print("args in BlockMatrix:", args)
+ 
+     The submatrices are stored in a SymPy Matrix object but accessed as part of
+     a Matrix Expression
+@@ -161,12 +162,7 @@ def structurally_equal(self, other):
+             and self.rowblocksizes == other.rowblocksizes
+             and self.colblocksizes == other.colblocksizes)
+ 
+-    def _blockmul(self, other):
+-        if (isinstance(other, BlockMatrix) and
+-                self.colblocksizes == other.rowblocksizes):
+-            return BlockMatrix(self.blocks*other.blocks)
+ 
+-        return self * other
+ 
+     def _blockadd(self, other):
+         if (isinstance(other, BlockMatrix)
+@@ -328,13 +324,15 @@ def _eval_inverse(self, expand='ignored'):
+     def _eval_transpose(self):
+         return BlockDiagMatrix(*[mat.transpose() for mat in self.args])
+ 
+-    def _blockmul(self, other):
+-        if (isinstance(other, BlockDiagMatrix) and
+-                self.colblocksizes == other.rowblocksizes):
+-            return BlockDiagMatrix(*[a*b for a, b in zip(self.args, other.args)])
+-        else:
+-            return BlockMatrix._blockmul(self, other)
+-
++if (isinstance(other, BlockMatrix) and
++    hasattr(self, "colblocksizes") and hasattr(other, "rowblocksizes") and
++        self.colblocksizes == other.rowblocksizes):
++    result = self.blocks * other.blocks
++    if isinstance(result, Basic) and result.is_zero:
++        rows, cols = self.blockshape
++    row_blocks, col_blocks = self.rowblocksizes, other.colblocksizes
++    data = [[ZeroMatrix(row_blocks[i], col_blocks[j]) for j in range(cols)] for i in range(rows)]
++    return BlockMatrix(result)
+     def _blockadd(self, other):
+         if (isinstance(other, BlockDiagMatrix) and
+                 self.blockshape == other.blockshape and
+@@ -570,3 +568,171 @@ def blockcut(expr, rowsizes, colsizes):
+     return BlockMatrix([[MatrixSlice(expr, rowbound, colbound)
+                          for colbound in colbounds]
+                          for rowbound in rowbounds])
++
++    if (isinstance(other, BlockMatrix) and
++        hasattr(self, "colblocksizes") and hasattr(other, "rowblocksizes") and
++        self.colblocksizes == other.rowblocksizes):
++        result = self.blocks * other.blocks
++        if isinstance(result, Basic) and result.is_zero:
++            rows, cols = self.blockshape
++            row_blocks, col_blocks = self.rowblocksizes, other.colblocksizes
++            data = [[ZeroMatrix(row_blocks[i], col_blocks[j]) for j in range(cols)] for i in range(rows)]
++            return BlockMatrix(Matrix(data))
++        if result.is_Matrix and all(isinstance(x, MatrixExpr) for x in result.args):
++            return BlockMatrix(result)
++        else:
++            return result
++    return self * other
++    if (isinstance(other, BlockMatrix) and
++        hasattr(self, "colblocksizes") and hasattr(other, "rowblocksizes") and
++        self.colblocksizes == other.rowblocksizes):
++        result = self.blocks * other.blocks
++        if isinstance(result, Basic) and result.is_zero:
++            rows, cols = self.blockshape
++            row_blocks, col_blocks = self.rowblocksizes, other.colblocksizes
++            data = [[ZeroMatrix(row_blocks[i], col_blocks[j]) for j in range(cols)] for i in range(rows)]
++            return BlockMatrix(Matrix(data))
++        if result.is_Matrix and all(isinstance(x, MatrixExpr) for x in result.args):
++            return BlockMatrix(result)
++        else:
++            return result
++    return self * other
++                return BlockMatrix(result)
++            else:
++                return result
++        print("self.blocks:", self.blocks)
++        print("other.blocks:", other.blocks)
++        if (isinstance(other, BlockMatrix) and
++            self.colblocksizes == other.rowblocksizes:
++            result = self.blocks * other.blocks
++            if isinstance(result, Basic) and result.is_zero:
++                            rows, cols = self.blockshape
++                row_blocks, col_blocks = self.rowblocksizes, other.colblocksizes
++                data = [[ZeroMatrix(row_blocks[i], col_blocks[j]) for j in range(cols)] for i in range(rows)]
++        return BlockMatrix(Matrix(data))
++            return BlockMatrix(result)
++
++    if (isinstance(other, BlockMatrix) and
++        hasattr(self, "colblocksizes") and hasattr(other, "rowblocksizes") and
++        self.colblocksizes == other.rowblocksizes):
++        result = self.blocks * other.blocks
++        if isinstance(result, Basic) and result.is_zero:
++            rows, cols = self.blockshape
++            row_blocks, col_blocks = self.rowblocksizes, other.colblocksizes
++            data = [[ZeroMatrix(row_blocks[i], col_blocks[j]) for j in range(cols)] for i in range(rows)]
++            return BlockMatrix(Matrix(data))
++        if result.is_Matrix and all(isinstance(x, MatrixExpr) for x in result.args):
++            return BlockMatrix(result)
++        else:
++            return result
++    return self * other
++            def _blockmul(self, other):
++    if (isinstance(other, BlockMatrix) and
++        hasattr(self, "colblocksizes") and hasattr(other, "rowblocksizes") and
++        self.colblocksizes == other.rowblocksizes):
++        result = self.blocks * other.blocks
++        if isinstance(result, Basic) and result.is_zero:
++            rows, cols = self.blockshape
++            row_blocks, col_blocks = self.rowblocksizes, other.colblocksizes
++            data = [[ZeroMatrix(row_blocks[i], col_blocks[j]) for j in range(cols)] for i in range(rows)]
++            return BlockMatrix(Matrix(data))
++        if result.is_Matrix and all(isinstance(x, MatrixExpr) for x in result.args):
++            return BlockMatrix(result)
++        else:
++            return result
++    return self * other
++    if (isinstance(other, BlockMatrix) and
++        hasattr(self, "colblocksizes") and hasattr(other, "rowblocksizes") and
++        self.colblocksizes == other.rowblocksizes):
++        result = self.blocks * other.blocks
++        if isinstance(result, Basic) and result.is_zero:
++            rows, cols = self.blockshape
++            row_blocks, col_blocks = self.rowblocksizes, other.colblocksizes
++            data = [[ZeroMatrix(row_blocks[i], col_blocks[j]) for j in range(cols)] for i in range(rows)]
++            return BlockMatrix(Matrix(data))
++        if result.is_Matrix and all(isinstance(x, MatrixExpr) for x in result.args):
++            return BlockMatrix(result)
++        else:
++            return result
++    return self * other
++            def _blockmul(self, other):
++    if (isinstance(other, BlockMatrix) and
++        hasattr(self, "colblocksizes") and hasattr(other, "rowblocksizes") and
++        self.colblocksizes == other.rowblocksizes):
++        result = self.blocks * other.blocks
++        if isinstance(result, Basic) and result.is_zero:
++            rows, cols = self.blockshape
++            row_blocks, col_blocks = self.rowblocksizes, other.colblocksizes
++            data = [[ZeroMatrix(row_blocks[i], col_blocks[j]) for j in range(cols)] for i in range(rows)]
++            return BlockMatrix(Matrix(data))
++        if result.is_Matrix and all(isinstance(x, MatrixExpr) for x in result.args):
++            return BlockMatrix(result)
++        else:
++            return result
++    return self * other
++        if (isinstance(other, BlockMatrix) and
++    hasattr(self, "colblocksizes") and hasattr(other, "rowblocksizes") and
++                self.colblocksizes == other.rowblocksizes):
++            result = self.blocks * other.blocks
++            if isinstance(result, Basic) and result.is_zero:
++                            rows, cols = self.blockshape
++                row_blocks, col_blocks = self.rowblocksizes, other.colblocksizes
++                data = [[ZeroMatrix(row_blocks[i], col_blocks[j]) for j in range(cols)] for i in range(rows)]
++        return BlockMatrix(Matrix(data))
++            if result.is_Matrix and all(isinstance(x, MatrixExpr) for x in result.args):
++                return BlockMatrix(result)
++            else:
++                return result
++        if (isinstance(other, BlockMatrix) and
++    hasattr(self, "colblocksizes") and hasattr(other, "rowblocksizes") and
++                self.colblocksizes == other.rowblocksizes):
++            result = self.blocks * other.blocks
++            if isinstance(result, Basic) and result.is_zero:
++                            rows, cols = self.blockshape
++                row_blocks, col_blocks = self.rowblocksizes, other.colblocksizes
++                data = [[ZeroMatrix(row_blocks[i], col_blocks[j]) for j in range(cols)] for i in range(rows)]
++        return BlockMatrix(Matrix(data))
++            if result.is_Matrix and all(isinstance(x, MatrixExpr) for x in result.args):
++                return BlockMatrix(result)
++            else:
++                return result
++
++        if result.is_Matrix and all(isinstance(x, MatrixExpr) for x in result.args):
++            return BlockMatrix(result)
++        else:
++            return result
++    return self * other
++        if result.is_Matrix and all(isinstance(x, MatrixExpr) for x in result.args):
++            return BlockMatrix(result)
++        else:
++            return result
++    return self * other
++
++        if result.is_Matrix and all(isinstance(x, MatrixExpr) for x in result.args):
++            return BlockMatrix(result)
++        else:
++            return result
++    return self * other
++        if isinstance(result, Basic) and result.is_zero:
++            rows, cols = self.blockshape
++            row_blocks, col_blocks = self.rowblocksizes, other.colblocksizes
++            data = [[ZeroMatrix(row_blocks[i], col_blocks[j]) for j in range(cols)] for i in range(rows)]
++            return BlockMatrix(Matrix(data))
++
++        if result.is_Matrix and all(isinstance(x, MatrixExpr) for x in result.args):
++            return BlockMatrix(result)
++        else:
++            return result
++    return self * other
++
++        result = self.blocks * other.blocks
++        if isinstance(result, Basic) and result.is_zero:
++            rows, cols = self.blockshape
++            row_blocks, col_blocks = self.rowblocksizes, other.colblocksizes
++            data = [[ZeroMatrix(row_blocks[i], col_blocks[j]) for j in range(cols)] for i in range(rows)]
++            return BlockMatrix(Matrix(data))
++        if result.is_Matrix and all(isinstance(x, MatrixExpr) for x in result.args):
++            return BlockMatrix(result)
++        else:
++            return result
++    return self * other
+diff --git a/temp.py b/temp.py
+new file mode 100644
+index 0000000000..855dd44949
+--- /dev/null
++++ b/temp.py
+@@ -0,0 +1,14 @@
++    if (isinstance(other, BlockMatrix) and
++        hasattr(self, "colblocksizes") and hasattr(other, "rowblocksizes") and
++        self.colblocksizes == other.rowblocksizes):
++        result = self.blocks * other.blocks
++        if isinstance(result, Basic) and result.is_zero:
++            rows, cols = self.blockshape
++            row_blocks, col_blocks = self.rowblocksizes, other.colblocksizes
++            data = [[ZeroMatrix(row_blocks[i], col_blocks[j]) for j in range(cols)] for i in range(rows)]
++            return BlockMatrix(Matrix(data))
++        if result.is_Matrix and all(isinstance(x, MatrixExpr) for x in result.args):
++            return BlockMatrix(result)
++        else:
++            return result
++    return self * other
+diff --git a/test_blockmatrix.py b/test_blockmatrix.py
+new file mode 100644
+index 0000000000..6ddf44f4c3
+--- /dev/null
++++ b/test_blockmatrix.py
+@@ -0,0 +1,8 @@
++from sympy import MatrixSymbol, BlockMatrix, ZeroMatrix, block_collapse
++
++a = MatrixSymbol("a", 2, 2)
++z = ZeroMatrix(2, 2)
++b = BlockMatrix([[a, z], [z, z]])
++
++result = block_collapse(b * b * b)
++print("result:", result)

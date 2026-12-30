@@ -1,0 +1,105 @@
+diff --git a/alternative_fix.py b/alternative_fix.py
+new file mode 100644
+index 0000000000..6eb4ca6032
+--- /dev/null
++++ b/alternative_fix.py
+@@ -0,0 +1,15 @@
++from sympy import *
++from sympy import Q as Query
++
++n = Symbol('n', integer=True, positive=True)
++i, j = symbols('i j', integer=True)
++M = MatrixSymbol('M', n, n)
++
++with assuming(Query.orthogonal(M)):
++    e = refine((M.T * M).doit())
++
++print(e, e[0, 0], e[0, 1], e[1, 0], e[1, 1])
++print(ask(Query.diagonal(e)), ask(Query.integer_elements(e)))
++print(Sum(e[i, i], (i, 0, n-1)).doit())
++sum_result = Sum(e[i, j], (i, 0, n-1), (j, 0, n-1)).doit()
++print(sum_result)
+diff --git a/debug_script.py b/debug_script.py
+new file mode 100644
+index 0000000000..cf52a2b5c4
+--- /dev/null
++++ b/debug_script.py
+@@ -0,0 +1,20 @@
++from sympy import *
++from sympy import Q as Query
++
++n = Symbol('n', integer=True, positive=True)
++i, j = symbols('i j', integer=True)
++M = MatrixSymbol('M', n, n)
++
++with assuming(Query.orthogonal(M)):
++    e = refine((M.T * M).doit())
++
++print(e, e[0, 0], e[0, 1], e[1, 0], e[1, 1])
++print(ask(Query.diagonal(e)), ask(Query.integer_elements(e)))
++print(Sum(e[i, i], (i, 0, n-1)).doit())
++
++# Debugging
++print("Matrix e:")
++print(e.as_explicit())
++
++sum_result = Sum(e[i, j], (i, 0, n-1), (j, 0, n-1)).doit()
++print(sum_result)
+diff --git a/reproduce_issue.py b/reproduce_issue.py
+new file mode 100644
+index 0000000000..9161b6a716
+--- /dev/null
++++ b/reproduce_issue.py
+@@ -0,0 +1,15 @@
++from sympy import *
++from sympy import Q as Query
++
++n = Symbol('n', integer=True, positive=True)
++i, j = symbols('i j', integer=True)
++M = MatrixSymbol('M', n, n)
++
++e = None
++with assuming(Query.orthogonal(M)):
++    e = refine((M.T * M).doit())
++
++print(e, e[0, 0], e[0, 1], e[1, 0], e[1, 1])
++print(ask(Query.diagonal(e)), ask(Query.integer_elements(e)))
++print(Sum(e[i, i], (i, 0, n-1)).doit())
++print(Sum(Sum(e[i, j], (i, 0, n-1)), (j, 0, n-1)).doit())
+diff --git a/simplified_debug.py b/simplified_debug.py
+new file mode 100644
+index 0000000000..6eb4ca6032
+--- /dev/null
++++ b/simplified_debug.py
+@@ -0,0 +1,15 @@
++from sympy import *
++from sympy import Q as Query
++
++n = Symbol('n', integer=True, positive=True)
++i, j = symbols('i j', integer=True)
++M = MatrixSymbol('M', n, n)
++
++with assuming(Query.orthogonal(M)):
++    e = refine((M.T * M).doit())
++
++print(e, e[0, 0], e[0, 1], e[1, 0], e[1, 1])
++print(ask(Query.diagonal(e)), ask(Query.integer_elements(e)))
++print(Sum(e[i, i], (i, 0, n-1)).doit())
++sum_result = Sum(e[i, j], (i, 0, n-1), (j, 0, n-1)).doit()
++print(sum_result)
+diff --git a/sympy/concrete/summations.py b/sympy/concrete/summations.py
+index 372487664c..efb573ef37 100644
+--- a/sympy/concrete/summations.py
++++ b/sympy/concrete/summations.py
+@@ -175,7 +175,10 @@ def doit(self, **hints):
+             f = self.function
+ 
+         if self.function.is_Matrix:
+-            return self.expand().doit()
++            return self.function
++
++
++
+ 
+         for n, limit in enumerate(self.limits):
+             i, a, b = limit

@@ -1,0 +1,75 @@
+diff --git a/sympy/physics/quantum/dagger.py b/sympy/physics/quantum/dagger.py
+index 17da3cfd2c..d7324d2324 100644
+--- a/sympy/physics/quantum/dagger.py
++++ b/sympy/physics/quantum/dagger.py
+@@ -11,6 +11,16 @@
+ 
+ 
+ class Dagger(adjoint):
++    def _eval_mul(self, other):
++        print("Evaluating _eval_mul in Dagger")
++        if isinstance(other, IdentityOperator):
++            return self
++        print("Evaluating _eval_mul in Dagger")
++        if isinstance(other, IdentityOperator):
++            return self
++        print("Evaluating _eval_mul in Dagger")
++        if isinstance(other, IdentityOperator):
++            return self
+     """General Hermitian conjugate operation.
+ 
+     Take the Hermetian conjugate of an argument [1]_. For matrices this
+diff --git a/sympy/physics/quantum/operator.py b/sympy/physics/quantum/operator.py
+index 306bfee64f..5e1d6cce68 100644
+--- a/sympy/physics/quantum/operator.py
++++ b/sympy/physics/quantum/operator.py
+@@ -177,6 +177,9 @@ def _eval_inverse(self):
+         return self**(-1)
+ 
+     def __mul__(self, other):
++        print("self:", type(self), "other:", type(other))
++        if isinstance(self, Dagger) and isinstance(other, IdentityOperator):
++            return self
+ 
+         if isinstance(other, IdentityOperator):
+             return self
+@@ -306,6 +309,9 @@ def _print_contents_latex(self, printer, *args):
+         return r'{\mathcal{I}}'
+ 
+     def __mul__(self, other):
++        print("self:", type(self), "other:", type(other))
++        if isinstance(self, Dagger) and isinstance(other, IdentityOperator):
++            return self
+ 
+         if isinstance(other, Operator):
+             return other
+diff --git a/test_dagger_identity.py b/test_dagger_identity.py
+new file mode 100644
+index 0000000000..609d41a8e5
+--- /dev/null
++++ b/test_dagger_identity.py
+@@ -0,0 +1,8 @@
++from sympy.physics.quantum.dagger import Dagger
++from sympy.physics.quantum.operator import Operator
++from sympy.physics.quantum import IdentityOperator
++
++A = Operator('A')
++Identity = IdentityOperator()
++B = Dagger(A)
++print(B * Identity)
+diff --git a/test_simplify_dagger.py b/test_simplify_dagger.py
+new file mode 100644
+index 0000000000..9e8b0a58d3
+--- /dev/null
++++ b/test_simplify_dagger.py
+@@ -0,0 +1,10 @@
++from sympy.physics.quantum.dagger import Dagger
++from sympy.physics.quantum.operator import Operator
++from sympy.physics.quantum import IdentityOperator
++from sympy.simplify import simplify
++
++A = Operator('A')
++Identity = IdentityOperator()
++B = Dagger(A)
++expr = B * Identity
++print(simplify(expr))
